@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.gethuzzy.app",
+      "sha256_cert_fingerprints": ["0B:51:2C:51:B0:EE:94:93:96:6E:BA:ED:F8:E3:0E:21:88:4B:0E:4B:D5:5C:DC:FB:B9:1C:E6:EE:98:2B:5F:86"]
+    }
+  }
+]
