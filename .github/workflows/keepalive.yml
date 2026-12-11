@@ -1,0 +1,15 @@
+# Evita que Supabase (plan gratis) pause el proyecto por 7 días sin actividad. Llama a public.ping() cada 3 días.
+# Si el proyecto ya estaba pausado, falla a propósito: GitHub avisa por correo y hay que restaurarlo en el panel.
+name: keepalive
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Llamar a ping()
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 -X POST "https://omyulyxlwpgorynrkdyw.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_u1g1yZNizWpoe14S7TcwSg_0ZzG3X2X" -H "Content-Type: application/json" -d '{}'
