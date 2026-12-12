@@ -112,3 +112,8 @@ details[open]>p{animation:rise .35s both}
 .storelink{margin:0 0 12px;font-size:16px}.store{font-weight:800}
 .hero>.beta,.hero>.storelink{animation:rise .7s .4s both}
 a.btn{transition:transform .15s}a.btn:hover{transform:translateY(-2px)}
+.article .gp{color:var(--soft);font-size:18px;margin:-.2em 0 .6em}.article h2+p,.article p{line-height:1.6}.article p{font-size:19px}
+.qbox{background:#fff;border:2px solid var(--line);border-bottom-width:3px;border-radius:24px;padding:22px;margin:14px 0 24px}.qstep{color:var(--soft);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.qq{font-size:24px;font-weight:800;margin:.2em 0 .8em}.qopts{display:grid;gap:10px}.qopt{font:inherit;font-size:19px;font-weight:700;text-align:left;padding:14px 18px;border-radius:18px;border:2px solid var(--line);border-bottom-width:4px;background:#fff;cursor:pointer}.qopt:hover,.qopt:focus-visible{border-color:#D95D7A;outline:none}
+.qscore{font-size:34px;font-weight:800;margin:.1em 0}.qdiff{background:var(--butter);border-radius:16px;padding:12px 16px;margin:10px 0;font-size:18px;line-height:1.5}.qbox h3{margin:1em 0 .3em}.qbox ul{padding-left:20px;line-height:1.7}.qfall p{margin:.6em 0}
+button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-family:inherit}button.btn.ghost{border:2px solid var(--line);border-bottom-width:4px}
