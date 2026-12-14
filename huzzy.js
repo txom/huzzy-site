@@ -93,9 +93,49 @@ if (!reduced && 'IntersectionObserver' in window) {
     const el = e.target; io.unobserve(el); el.classList.add('in');
     el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; el.style.transitionProperty = 'transform,box-shadow,background'; el.style.transitionDuration = '.2s'; }, { once: true });
   }), { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-  document.querySelectorAll('.grass>.wrap>h2,.grass>.wrap>.lead2,.grass .card,.grass .steps li,.grass .rel li,.grass details,.trust>h2,.trust>.lead2,.trust .titem,.trust>.tfoot').forEach((el) => {
+  document.querySelectorAll('.grass>.wrap>h2,.grass>.wrap>.lead2,.grass .card,.grass .steps li,.grass .rel li,.grass .stats li,.grass .demo,.grass details,.trust>h2,.trust>.lead2,.trust .titem,.trust>.tfoot').forEach((el) => {
     el.classList.add('rv');
     el.style.transitionDelay = Math.min([...el.parentElement.children].indexOf(el), 5) * 80 + 'ms';
     io.observe(el);
   });
 }
+
+// Demo de la portada: revela las dos respuestas.
+document.querySelectorAll('[data-reveal]').forEach((b) => b.addEventListener('click', () => {
+  const sealed = b.parentElement.querySelector('.ans').classList.toggle('sealed');
+  b.textContent = sealed ? b.dataset.show : b.dataset.hide;
+}));
+
+// Formulario de invitación. Sin JS se envía normal y FormSubmit vuelve a la portada.
+document.querySelectorAll('form.inv').forEach((f) => {
+  const msg = f.parentElement.querySelector('.msg');
+  if (location.search.includes('invited=1')) msg.textContent = f.dataset.ok;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await fetch(f.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(f) });
+      if (!r.ok) throw 0;
+      msg.textContent = f.dataset.ok; f.reset();
+    } catch { msg.textContent = f.dataset.err; }
+    btn.disabled = false;
+  });
+});
+
+// Botón fijo en móvil: aparece al bajar y se esconde al llegar al formulario.
+const stick = document.querySelector('.stick'), inv = document.getElementById('invite');
+if (stick && inv) addEventListener('scroll', () => {
+  const r = inv.getBoundingClientRect();
+  stick.classList.toggle('on', scrollY > 500 && !(r.top < innerHeight && r.bottom > 0));
+}, { passive: true });
+
+// Demo de la cabecera: se sella y se revela sola en bucle, hasta que alguien la toca.
+document.querySelectorAll('.phone[data-auto]').forEach((p) => {
+  const ans = p.querySelector('.ans'), b = p.querySelector('[data-reveal]');
+  const set = (sealed) => { ans.classList.toggle('sealed', sealed); b.textContent = sealed ? b.dataset.show : b.dataset.hide; };
+  if (reduced) return set(false);
+  let t;
+  const loop = () => { set(true); t = setTimeout(() => { set(false); t = setTimeout(loop, 4500); }, 1800); };
+  loop();
+  b.addEventListener('click', () => clearTimeout(t), true);
+});
