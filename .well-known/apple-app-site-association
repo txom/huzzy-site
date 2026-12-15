@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["NUGXQ79A9X.com.gethuzzy.app"],
+        "components": [{ "/": "/j/*", "comment": "Enlaces de invitación huzzy.app/j/?c=CODIGO" }]
+      }
+    ]
+  }
+}
