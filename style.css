@@ -201,3 +201,19 @@ button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-fam
   .cards52{grid-template-columns:1fr 1fr;gap:0}.cards52 li{border-radius:0;border:1px dashed #888;height:5.5cm;padding:.5cm;font-size:13pt;justify-content:center;text-align:center;align-items:center}
   .article h1{font-size:18pt;margin:0 0 .3cm}
 }
+/* Hero de la portada: dos columnas en escritorio. Titular grande con la categoría dentro, ventajas en píldoras y la demo al lado. */
+.hero.split{display:grid;gap:26px 56px;align-items:center;padding-top:26px}
+.hero.split h1{font-size:clamp(33px,9.4vw,50px);line-height:1.03;margin:0 0 .28em;max-width:none;letter-spacing:-.01em}
+.hl{white-space:nowrap;background:linear-gradient(transparent 60%,rgba(217,93,122,.32) 60%);border-radius:8px;padding:0 .06em;color:var(--pinkd)}
+.hero.split .lead{font-size:clamp(19px,2.5vw,23px);font-weight:700;margin:0 0 4px}
+.perks{list-style:none;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0;margin:18px 0 22px}
+.perks li{background:#fff;border:2px solid var(--line);border-bottom-width:3px;border-radius:99px;padding:6px 14px;font-size:17px;font-weight:800}
+.hcopy>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}.hcopy>.lead{animation-delay:.1s}.hcopy>.perks{animation-delay:.2s}.hcopy>.acts{animation-delay:.3s}
+.hvis>.phone{animation:rise .7s .3s both}
+@media(min-width:900px){
+  .hero.split{grid-template-columns:1.15fr .85fr;gap:26px 36px;text-align:left;padding-top:44px}
+  .hero.split .perks,.hero.split .acts{justify-content:flex-start}
+  .hero.split .micro{text-align:left}
+  .hero.split .hvis .phone{margin-top:0}
+}
+@media(max-width:560px){.perks{gap:7px;margin:14px 0 18px}.perks li{font-size:15px;padding:5px 12px}}
