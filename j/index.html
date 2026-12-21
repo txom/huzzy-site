@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Te han invitado a Huzzy</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Te invita a conoceros mejor con preguntas para dos. Entras con Google.">
+<meta name="description" content="Tu pareja ya ha contestado y sus respuestas te esperan selladas. Contesta tú y abridlas a la vez.">
 <meta property="og:title" content="Te han invitado a una partida en Huzzy"><meta property="og:description" content="Preguntas para conocer mejor a tu pareja. Abre el enlace y juega en segundos.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap">
@@ -21,25 +21,25 @@ p{font-size:18px;line-height:1.4;margin:.4em 0}.soft{color:var(--soft)}
 [hidden]{display:none!important}
 </style></head><body><main>
 <div class="pair"><div data-huzzy="#FFC8B8"></div><div data-huzzy="#E7B9CD"></div></div>
-<h1 data-t="title">Te han invitado a jugar</h1>
-<p data-t="sub">Preguntas para conoceros mejor, solo para dos. Entras con Google o sin cuenta.</p>
+<h1 data-t="title">Tu pareja te espera</h1>
+<p data-t="sub">Ya ha contestado en secreto. Contesta tú y abrid las respuestas a la vez.</p>
 <div class="code" id="codeBox" hidden><small data-t="code">Tu código</small><b id="code"></b></div>
 <a class="btn" id="open" href="#" data-t="open">Abrir en la app</a>
 <a class="btn" id="web" href="#" data-t="web" hidden>Jugar en el navegador</a>
-<a class="btn soft" id="store" href="https://play.google.com/apps/testing/com.gethuzzy.app" rel="noopener" data-t="store">Instalar en Google Play</a>
+<a class="btn soft" id="store" href="https://play.google.com/store/apps/details?id=com.gethuzzy.app" rel="noopener" data-t="store">Instalar en Google Play</a>
 <p class="fine" data-t="fine">Si ya tienes la app, ábrela y pega el código. Si no, instálala: al abrirla te lo pedirá. El código sirve una sola vez y caduca a los 7 días.</p>
 <p class="fine" id="bad" hidden data-t="bad">Este enlace no tiene código. Pídele a tu pareja que te lo mande otra vez.</p>
 </main>
 <script src="/huzzy.js"></script>
 <script>
 // Página a la que llegan las invitaciones (https://huzzy.app/j/?c=ABCD2345). Lanza la app, o enseña el código para pegarlo.
-const T={es:{title:'Te han invitado a jugar',sub:'Preguntas para conoceros mejor, solo para dos. Entras con Google o sin cuenta.',code:'Tu código',open:'Abrir en la app',store:'Instalar en Google Play',web:'Jugar en el navegador',fine:'Si ya tienes la app, ábrela y pega el código. Si no, instálala: al abrirla te lo pedirá. El código sirve una sola vez y caduca a los 7 días.',bad:'Este enlace no tiene código. Pídele a tu pareja que te lo mande otra vez.'},
-en:{title:"You've been invited to play",sub:'Questions to get to know each other better, just for two. You sign in with Google or without an account.',code:'Your code',open:'Open in the app',store:'Get it on Google Play',web:'Play in your browser',fine:'Already have the app? Open it and paste the code. If not, install it: it will ask for the code. It works once and expires in 7 days.',bad:'This link has no code. Ask your partner to send it again.'}};
+const T={es:{title:'Tu pareja te espera',sub:'Ya ha contestado en secreto. Contesta tú y abrid las respuestas a la vez.',code:'Tu código',open:'Abrir en la app',store:'Instalar en Google Play',web:'Jugar en el navegador',fine:'Si ya tienes la app, ábrela y pega el código. Si no, instálala: al abrirla te lo pedirá. El código sirve una sola vez y caduca a los 7 días.',bad:'Este enlace no tiene código. Pídele a tu pareja que te lo mande otra vez.'},
+en:{title:'Your partner is waiting',sub:'They already answered in secret. Answer yours and open them together.',code:'Your code',open:'Open in the app',store:'Get it on Google Play',web:'Play in your browser',fine:'Already have the app? Open it and paste the code. If not, install it: it will ask for the code. It works once and expires in 7 days.',bad:'This link has no code. Ask your partner to send it again.'}};
 const lang=/^es/i.test((navigator.languages||[])[0]||navigator.language||'es')?'es':'en';
 document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[lang][e.dataset.t]);
 const raw=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 const ok=/^[A-Z2-9]{8}$/.test(raw);
-const play='https://play.google.com/apps/testing/com.gethuzzy.app';
+const play='https://play.google.com/store/apps/details?id=com.gethuzzy.app';
 if(!ok){document.getElementById('bad').hidden=false;document.getElementById('open').hidden=true}
 else{
   document.getElementById('codeBox').hidden=false;document.getElementById('code').textContent=raw.slice(0,4)+' '+raw.slice(4);
@@ -51,6 +51,8 @@ else{
   open.addEventListener('click',copy);document.getElementById('store').addEventListener('click',copy);
   // También se puede jugar en el navegador (iPhone y ordenador): el enlace lleva el código puesto.
   const web=document.getElementById('web');web.hidden=false;web.href='/app/?c='+raw;
-  if(!android){open.hidden=true;document.getElementById('store').hidden=true;web.className='btn';}else{web.className='btn soft';}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),st=document.getElementById('store');
+  if(ios){open.hidden=true;st.href='https://apps.apple.com/us/app/huzzy-fun-couple-questions/id6846045693';st.textContent=lang==='es'?'Descargar en App Store':'Download on the App Store';st.className='btn';web.className='btn soft';}
+  else if(!android){open.hidden=true;st.hidden=true;web.className='btn';}else{web.className='btn soft';}
 }
 </script></body></html>

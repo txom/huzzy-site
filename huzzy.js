@@ -124,6 +124,7 @@ document.querySelectorAll('form.inv').forEach((f) => {
 
 // Botón fijo en móvil: aparece al bajar y se esconde al llegar al formulario.
 const stick = document.querySelector('.stick'), inv = document.getElementById('invite');
+if (stick && /android/i.test(navigator.userAgent)) stick.href = 'https://play.google.com/store/apps/details?id=com.gethuzzy.app';
 if (stick && inv) addEventListener('scroll', () => {
   const r = inv.getBoundingClientRect();
   stick.classList.toggle('on', scrollY > 500 && !(r.top < innerHeight && r.bottom > 0));
