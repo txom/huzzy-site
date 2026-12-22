@@ -1,4 +1,4 @@
-// Herramientas gratuitas de la web: días juntos, regalos de aniversario, citas, nombre de pareja, test, cartas, calculadora y quiz propio.
+// Herramientas gratuitas de la web. Cada página declara la suya en .tool[data-tool].
 // Sin dependencias y sin servidor: lo que se escribe no sale del navegador. Los datos vienen en <script id="tdata">.
 (() => {
   const root = document.querySelector('.tool');
@@ -29,6 +29,14 @@
     if (t < TODAY) { y++; t = mdate(y, s.m, s.d); }
     return { t, n: y - s.y };
   };
+
+  // Lo que se comparte viaja en el enlace (#...), que el navegador no manda al servidor.
+  const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const dec = (s) => { try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return null; } };
+  const hashData = (k) => { const m = new RegExp(`^#${k}=(.+)$`).exec(location.hash); return m ? dec(m[1]) : null; };
+  const linkFor = (k, o) => `${location.origin}${location.pathname}#${k}=${enc(o)}`;
+  const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+  const onClick = (fn) => root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fn(b); });
 
   const TOOLS = {
     // ---------- 1. Días juntos ----------
@@ -267,8 +275,6 @@
     // ---------- 8. Quiz "¿cuánto me conoces?" ----------
     makequiz() {
       const Q = D.knowme;
-      const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      const dec = (s) => { try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return null; } };
       const draw = (html) => { root.innerHTML = `<div class="qbox" aria-live="polite">${html}</div>`; };
       addEventListener('hashchange', () => location.reload()); // pegar otro enlace en la misma pestaña
       const fromHash = /^#q=(.+)$/.exec(location.hash);
@@ -311,6 +317,172 @@
           root.dataset.link = link;
         } else if (b.hasAttribute('data-copy')) copy(root.dataset.link, b);
         else if (b.hasAttribute('data-share')) navigator.share({ title: 'How well do you know me?', text: 'I made a quiz about me. How well do you know me?', url: root.dataset.link }).catch(() => {});
+      });
+    },
+    // ---------- 9. Solicitud de novio/novia ----------
+    application() {
+      const F = D.apply, TYPES = [['Boyfriend', 'Boyfriend'], ['Girlfriend', 'Girlfriend'], ['Partner', 'Partner']];
+      const sent = hashData('r'), inv = hashData('f');
+      const type = (v) => (TYPES.some((t) => t[0] === v) ? v : 'Boyfriend');
+      const str = (v, n = 200) => String(v || '').slice(0, n);
+      addEventListener('hashchange', () => location.reload());
+      root.dataset.print = '1';
+      if (sent && Array.isArray(sent.a)) {
+        root.innerHTML = `<div class="tcard sheet"><h2>${type(sent.t)} application</h2>${sent.to ? `<p class="tsub">To: ${h(str(sent.to, 40))}</p>` : ''}<dl>${F.map((f, i) => `<dt>${h(f.k)}</dt><dd>${h(str(sent.a[i])) || '—'}</dd>`).join('')}</dl><p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print</button><button type="button" class="btn ghost" data-own>Make your own</button></div>`;
+        onClick((b) => { if (b.hasAttribute('data-own')) location.href = location.pathname; });
+        return;
+      }
+      let t = type(inv && inv.t);
+      const to = str(inv && inv.n, 40);
+      root.innerHTML = `<div class="gchips noprint" data-t></div><div class="tbox sheet"><h2 data-title></h2>${to ? `<p class="tsub">${h(to)} is waiting for your application.</p>` : ''}<div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="40" autocomplete="off" value="${h(to)}"></div>${F.map((f, i) => `<div><label class="tl" for="f${i}">${h(f.k)}</label>${f.o ? `<select id="f${i}" class="tin"><option value=""></option>${f.o.map((o) => `<option>${h(o)}</option>`).join('')}</select>` : `<input id="f${i}" class="tin" maxlength="200" autocomplete="off" placeholder="${h(f.p)}">`}</div>`).join('')}<p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div>
+<div class="gbtns noprint"><button type="button" class="btn" data-send>Copy my application</button><button type="button" class="btn ghost" onclick="print()">Print</button></div><p class="tmsg noprint" aria-live="polite" data-msg></p>
+<div class="tbox noprint"><p class="qq">Want someone to apply to you?</p><p>Send them a blank one. They fill it in and send it back.</p><div class="trow"><div><label class="tl" for="me">Your name</label><input id="me" class="tin" maxlength="40" autocomplete="off"></div><button type="button" class="btn" data-blank>Copy blank application link</button></div></div>`;
+      const msg = (m) => { $('[data-msg]').textContent = m; };
+      const draw = () => { $('[data-t]').innerHTML = chips(TYPES, t, 't'); $('[data-title]').textContent = `${t} application`; };
+      onClick((b) => {
+        if (b.dataset.t) { t = b.dataset.t; draw(); }
+        else if (b.hasAttribute('data-send')) {
+          const a = F.map((_, i) => $(`#f${i}`).value.trim());
+          if (!a.some(Boolean)) { msg('Fill in at least one answer first.'); return; }
+          copy(linkFor('r', { t, to: $('#to').value.trim(), a }), b); msg('Link copied. Paste it in a chat.');
+        } else if (b.hasAttribute('data-blank')) copy(linkFor('f', { t, n: $('#me').value.trim() }), b);
+      });
+      draw();
+    },
+
+    // ---------- 10. Cupones de amor ----------
+    coupons() {
+      root.dataset.print = '1';
+      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="from">From</label><input id="from" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><p>Tap a coupon to rewrite it.</p></div><ul class="coupons"></ul><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print coupons</button><button type="button" class="btn ghost" data-add>Add a coupon</button></div>';
+      const ul = $('.coupons');
+      const who = () => [['From', $('#from').value.trim()], ['To', $('#to').value.trim()]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
+      const add = (text) => {
+        ul.insertAdjacentHTML('beforeend', `<li><small>Love coupon</small><div class="cpt" contenteditable="true" role="textbox" aria-label="Coupon text">${h(text)}</div><span class="cpf">${h(who())}</span><button type="button" class="cpx noprint" data-x aria-label="Remove coupon">×</button></li>`);
+      };
+      D.coupons.forEach(add);
+      root.addEventListener('input', (e) => { if (e.target.matches('#from,#to')) ul.querySelectorAll('.cpf').forEach((s) => { s.textContent = who(); }); });
+      onClick((b) => {
+        if (b.hasAttribute('data-x')) b.closest('li').remove();
+        else if (b.hasAttribute('data-add')) { add('Write your own'); ul.lastElementChild.querySelector('.cpt').focus(); }
+      });
+    },
+
+    // ---------- 11. Juego del zapato ----------
+    shoe() {
+      const CATS = [['all', 'All'], ...D.shoe.map((g, i) => [String(i), g.h.replace(/ (shoe game )?questions$/i, '').replace('Future and wedding', 'Wedding')])];
+      let cat = 'all', n = 20, list = [];
+      root.dataset.print = '1';
+      root.innerHTML = '<div class="tbox noprint"><div class="gchips" data-c></div><div class="gchips" data-n></div><button type="button" class="btn" data-make>Make my list</button></div><div class="tout" aria-live="polite"></div>';
+      const out = $('.tout');
+      const draw = () => { $('[data-c]').innerHTML = chips(CATS, cat, 'c'); $('[data-n]').innerHTML = chips([['15', '15 questions'], ['20', '20 questions'], ['25', '25 questions']], String(n), 'n'); };
+      const show = () => {
+        out.innerHTML = list.length ? `<div class="tcard sheet"><h2>Shoe game questions</h2><ol class="pick">${list.map((q, i) => `<li>${h(q)} <button type="button" class="cpx noprint" data-x="${i}" aria-label="Remove question">×</button></li>`).join('')}</ol></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print the list</button><button type="button" class="btn ghost" data-copy>Copy</button><button type="button" class="btn ghost" data-make>Shuffle again</button></div>` : '';
+      };
+      onClick((b) => {
+        if (b.dataset.c) { cat = b.dataset.c; draw(); }
+        else if (b.dataset.n) { n = +b.dataset.n; draw(); }
+        else if (b.hasAttribute('data-make')) { list = shuffle(cat === 'all' ? D.shoe.flatMap((g) => g.items) : D.shoe[+cat].items).slice(0, n); show(); }
+        else if (b.dataset.x !== undefined) { list.splice(+b.dataset.x, 1); show(); }
+        else if (b.hasAttribute('data-copy')) copy(list.map((q, i) => `${i + 1}. ${q}`).join('\n'), b);
+      });
+      draw();
+    },
+
+    // ---------- 12. Juegos ----------
+    games() {
+      const W = [['text', 'Over text'], ['phone', 'On the phone'], ['person', 'Together'], ['distance', 'Long distance']];
+      let w = 'text', bag = [], cur;
+      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><p class="ghow"></p><div class="gbtns"><button type="button" class="btn" data-next>Another game</button><button type="button" class="btn ghost" data-copy>Copy the first move</button></div></div>';
+      const next = () => {
+        if (!bag.length) bag = shuffle(D.games.filter((g) => g.w.includes(w)));
+        cur = bag.pop();
+        $('.gtag').textContent = cur.n; $('.gq').textContent = cur.first; $('.ghow').textContent = cur.how;
+      };
+      const draw = () => { $('[data-w]').innerHTML = chips(W, w, 'w'); bag = []; next(); };
+      onClick((b) => {
+        if (b.dataset.w) { w = b.dataset.w; draw(); }
+        else if (b.hasAttribute('data-next')) next();
+        else if (b.hasAttribute('data-copy')) copy(`Want to play ${cur.n.toLowerCase()}? ${cur.first}`, b);
+      });
+      draw();
+    },
+
+    // ---------- 13. Acuerdo de pareja ----------
+    contract() {
+      let tone = 'sweet';
+      root.dataset.print = '1';
+      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="30" autocomplete="off" placeholder="Jamie"></div></div><div class="gchips" data-t></div><div class="checks"></div><label class="tl" for="own">Your own clauses, one per line</label><textarea id="own" class="tletter" rows="3"></textarea><div class="gbtns"><button type="button" class="btn" data-go>Make the contract</button></div></div><div class="tout" aria-live="polite"></div>';
+      const out = $('.tout');
+      let text = '';
+      const draw = () => {
+        $('[data-t]').innerHTML = chips([['sweet', 'Sweet'], ['funny', 'Funny'], ['both', 'Both']], tone, 't');
+        const list = tone === 'both' ? [...D.clauses.sweet, ...D.clauses.funny] : D.clauses[tone];
+        $('.checks').innerHTML = list.map((c) => `<label><input type="checkbox" checked value="${h(c)}"><span>${h(c)}</span></label>`).join('');
+      };
+      onClick((b) => {
+        if (b.dataset.t) { tone = b.dataset.t; draw(); }
+        else if (b.hasAttribute('data-go')) {
+          const a = $('#a').value.trim() || 'Partner one', z = $('#b').value.trim() || 'Partner two';
+          const cl = [...root.querySelectorAll('.checks input:checked')].map((i) => i.value).concat($('#own').value.split('\n').map((s) => s.trim()).filter(Boolean));
+          if (!cl.length) { out.innerHTML = '<p class="tmsg">Tick or write at least one clause.</p>'; return; }
+          const intro = `This agreement is made on ${fmt(TODAY)} between ${a} and ${z}, who like each other enough to write it down. They agree that:`;
+          const end = 'This agreement can be changed at any time, as long as both say yes. It is a promise between two people, not a legal contract.';
+          text = `Relationship agreement\n\n${intro}\n\n${cl.map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\n${end}`;
+          out.innerHTML = `<div class="tcard sheet"><h2>Relationship agreement</h2><p>${h(intro)}</p><ol>${cl.map((c) => `<li>${h(c)}</li>`).join('')}</ol><p>${end}</p><div class="signs"><p><span></span>${h(a)}</p><p><span></span>${h(z)}</p></div></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print and sign</button><button type="button" class="btn ghost" data-copy>Copy text</button></div>`;
+          out.scrollIntoView({ behavior: 'smooth' });
+        } else if (b.hasAttribute('data-copy')) copy(text, b);
+      });
+      draw();
+    },
+
+    // ---------- 14. Test de compatibilidad ----------
+    compat() {
+      const Q = D.compat, mine = [];
+      const okAns = (a) => Array.isArray(a) && a.length === Q.length && a.every((k, i) => Number.isInteger(k) && k >= 0 && k < Q[i].o.length);
+      const got = hashData('c');
+      const first = got && okAns(got.a) ? { n: String(got.n || 'Your partner').slice(0, 24), a: got.a } : null;
+      addEventListener('hashchange', () => location.reload());
+      const draw = (html) => { root.innerHTML = `<div class="qbox" aria-live="polite">${html}</div>`; };
+      let i = 0, name = '', other = first, link = '';
+      const ask = () => {
+        const q = Q[i];
+        draw(`<p class="qstep">${h(name)} · question ${i + 1} of ${Q.length} · ${h(q.a)}</p><p class="qq">${h(q.q)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>${i ? '<p><button type="button" class="btn ghost" data-back>Back</button></p>' : ''}`);
+      };
+      const intro = () => draw(`<p class="qstep">${other ? `${h(other.n)} has answered. Your turn.` : 'For two, private and free'}</p><p class="qq">What is your first name?</p><p>${other ? `Answer about yourself. You will see ${h(other.n)}'s answers at the end.` : 'Answer about yourself. Your partner answers the same questions after you.'}</p><div class="trow"><input id="nm" class="tin" maxlength="24" autocomplete="off" aria-label="Your first name"><button type="button" class="btn" data-start>Start</button></div>`);
+      const result = () => {
+        const areas = {};
+        Q.forEach((q, n) => { const v = (areas[q.a] = areas[q.a] || { s: 0, m: 0 }); v.m++; if (mine[n] === other.a[n]) v.s++; });
+        const same = Q.filter((_, n) => mine[n] === other.a[n]).length, pct = Math.round((same / Q.length) * 100);
+        const bars = Object.entries(areas).map(([k, v]) => `<li><span>${h(k)}</span><i style="--w:${Math.round((v.s / v.m) * 100)}%"></i><b>${v.s}/${v.m}</b></li>`).join('');
+        const diff = Q.map((q, n) => (mine[n] === other.a[n] ? '' : `<div class="qdiff"><b>${h(q.q)}</b><br>${h(other.n)}: ${h(q.o[other.a[n]])}<br>${h(name)}: ${h(q.o[mine[n]])}</div>`)).join('');
+        draw(`<p class="qstep">${h(other.n)} and ${h(name)}</p><p class="tbig">${pct}%</p><p>You chose the same answer on ${same} of ${Q.length} questions. Different is not bad: it is what is worth talking about.</p><ul class="tbars">${bars}</ul>${diff ? `<h3>Talk about these</h3>${diff}` : '<p>You matched on every single one.</p>'}<div class="gbtns"><button type="button" class="btn" data-res>Copy the result</button><button type="button" class="btn ghost" data-new>Start over</button></div>`);
+        link = `${other.n} and ${name} matched on ${same} of ${Q.length} (${pct}%). Try it: ${location.origin}${location.pathname}`;
+      };
+      const done = () => {
+        if (other) { result(); return; }
+        link = linkFor('c', { n: name, a: mine });
+        draw(`<p class="qstep">Your part is done</p><p class="qq">Now it is your partner's turn</p><textarea class="tletter" rows="3" readonly aria-label="Link for your partner">${h(link)}</textarea><div class="gbtns"><button type="button" class="btn" data-res>Copy link</button><button type="button" class="btn ghost" data-pass>Answer on this phone</button></div><p>The link contains your answers, so send it only to your partner.</p>`);
+      };
+      onClick((b) => {
+        if (b.hasAttribute('data-start')) { name = $('#nm').value.trim() || (other ? 'You' : 'Partner one'); i = 0; ask(); }
+        else if (b.hasAttribute('data-back')) { i--; ask(); }
+        else if (b.hasAttribute('data-pass')) { other = { n: name, a: [...mine] }; mine.length = 0; intro(); }
+        else if (b.hasAttribute('data-new')) { location.href = location.pathname; }
+        else if (b.hasAttribute('data-res')) copy(link, b);
+        else if (b.dataset.k !== undefined) { mine[i] = +b.dataset.k; if (++i < Q.length) ask(); else done(); }
+      });
+      intro();
+    },
+
+    // ---------- 15. Párrafos ----------
+    paragraphs() {
+      root.innerHTML = '<div class="gchips" data-j></div>';
+      const hs = [...document.querySelectorAll('.article > h2')].filter((x) => x.nextElementSibling && x.nextElementSibling.tagName === 'OL');
+      $('[data-j]').innerHTML = hs.map((x, i) => { x.id = `p${i}`; return `<a class="gchip" href="#p${i}">${h(x.textContent.replace(/ paragraphs( for (him|boyfriend))?/i, ''))}</a>`; }).join('');
+      document.querySelectorAll('.article > ol > li').forEach((li) => {
+        const text = li.textContent;
+        li.insertAdjacentHTML('beforeend', ' <button type="button" class="btn ghost copyp">Copy</button>');
+        li.lastElementChild.addEventListener('click', (e) => copy(text, e.currentTarget));
       });
     },
   };
