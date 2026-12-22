@@ -210,7 +210,7 @@ button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-fam
 .perks{list-style:none;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0;margin:18px 0 22px}
 .perks li{background:#fff;border:2px solid var(--line);border-bottom-width:3px;border-radius:99px;padding:6px 14px;font-size:17px;font-weight:800}
 .hcopy>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}.hcopy>.lead{animation-delay:.1s}.hcopy>.perks{animation-delay:.2s}.hcopy>.acts{animation-delay:.3s}
-.hvis>.phone{animation:rise .7s .3s both}
+.hvis>.deck{animation:rise .7s .3s both}
 @media(min-width:900px){
   .hero.split{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:26px 36px;text-align:left;padding-top:44px}
   .hero.split .perks,.hero.split .acts{justify-content:flex-start}
@@ -320,3 +320,87 @@ a.gchip{text-decoration:none;display:inline-block}
 .story-d [data-close]{position:absolute;top:8px;right:8px}
 .story-d p{margin:8px 0;font-size:15px}
 .tnames li{flex-wrap:wrap}.tnames li>span{margin-right:auto}
+
+/* ===== Baraja: cartas de papel, inclinadas, que se reparten al hacer scroll ===== */
+:root{--paper:#FFFDF8;--grain:radial-gradient(rgba(43,34,64,.06) 1px,transparent 1.4px) 0 0/11px 11px;--cardsh:0 5px 0 rgba(43,34,64,.2),0 16px 28px rgba(43,34,64,.13)}
+:where(.steps li,.cards.c2 .card,.card.mom,.problem .card,.plan,.final){transform:rotate(var(--r,0deg))}
+.rv{--d:0deg}
+.rv.card,.rv.plan,.steps li.rv,.rv.final{--d:-11deg}
+.rv{opacity:0;transform:translateY(38px) rotate(calc(var(--r,0deg) + var(--d))) scale(.94)}
+.rv.in{opacity:1;transform:rotate(var(--r,0deg))}
+
+/* Cabecera: mazo con cartas detrás */
+.hvis{perspective:1000px}
+.tilt{position:relative;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;transform-style:preserve-3d}
+.tilt::before,.tilt::after{content:"";position:absolute;inset:8px 12px;border:3px solid var(--ink);border-radius:28px;background:var(--grain),#F9C9D3;z-index:0;box-shadow:0 5px 0 rgba(43,34,64,.18)}
+.tilt::before{transform:translate(-18px,8px) rotate(-8deg)}
+.tilt::after{background:var(--grain),#E4DAF1;transform:translate(18px,6px) rotate(6deg)}
+.hvis .phone{position:relative;z-index:1;background:var(--grain),var(--paper);border-radius:28px;box-shadow:0 7px 0 rgba(43,34,64,.2),0 22px 38px rgba(43,34,64,.18)}
+.hvis .phone::after{content:"♥";position:absolute;right:20px;top:14px;font-size:20px;color:var(--pink);opacity:.55}
+.phone[data-tone=silly] .rtag{background:#F6E5C6}.phone[data-tone=deep] .rtag{background:#E4DAF1}.phone[data-tone=spicy] .rtag{background:#F9C9D3;color:var(--pinkd)}
+.ans.sealed .bub{background:repeating-linear-gradient(45deg,#F5DAD6 0 8px,#FAE8E4 8px 16px)}
+.ans.sealed .bub+.bub{background:repeating-linear-gradient(45deg,#DDD0EA 0 8px,#E9E0F2 8px 16px)}
+.ans:not(.sealed) .bub{animation:flipin .55s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 0}
+.ans:not(.sealed) .bub+.bub{animation-delay:.14s}
+@keyframes flipin{from{transform:perspective(500px) rotateX(-95deg);opacity:0}to{transform:none;opacity:1}}
+.phone.out{animation:throw .42s cubic-bezier(.5,0,.9,.4) both}
+.phone.deal{animation:dealin .6s cubic-bezier(.2,.9,.25,1.08) both}
+@keyframes throw{to{transform:translate(120%,-40px) rotate(24deg);opacity:0}}
+@keyframes dealin{from{transform:translate(-100%,24px) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+
+/* Cómo funciona: tres cartas repartidas */
+.steps li{background:var(--grain),var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:var(--cardsh);--r:-1.4deg}
+.steps li:nth-child(2){--r:1.2deg}.steps li:nth-child(3){--r:-.7deg}
+.steps li::before{box-shadow:0 3px 0 var(--pinkd)}
+@media(min-width:760px){
+  .steps{grid-template-columns:repeat(3,1fr);gap:22px;padding-top:6px}
+  .steps li{padding:70px 20px 24px;min-height:190px;font-size:21px;line-height:1.3}
+  .steps li::before{left:18px;top:16px;width:44px;height:44px;font-size:22px}
+  .steps li::after{content:"♥";position:absolute;right:18px;bottom:12px;color:var(--pink);opacity:.45;font-size:20px}
+}
+
+/* Por qué funciona: notas de papel con cinta */
+.cards.c2{gap:26px 22px}
+.cards.c2 .card{position:relative;background:var(--grain),var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:var(--cardsh);padding-top:30px;--r:-1.1deg}
+.cards.c2 .card:nth-child(even){--r:1deg}
+.cards.c2 .card::before{content:"";position:absolute;top:-13px;left:50%;width:92px;height:26px;margin-left:-46px;background:rgba(249,201,211,.9);border:2px solid rgba(43,34,64,.14);transform:rotate(-3deg)}
+.cards.c2 .card:nth-child(even)::before{background:rgba(228,218,241,.95);transform:rotate(2.5deg)}
+.cards.c2 .card:nth-child(3)::before{background:rgba(246,229,198,.95)}
+
+/* Mazos por etapa: cartas de baraja */
+.card.mom{position:relative;background:var(--grain),var(--tint,#fff);border:3px solid var(--ink);border-radius:22px;box-shadow:var(--cardsh);padding:24px 18px 18px;--r:-1.4deg;display:flex;flex-direction:column}
+.card.mom:nth-child(6n+1){--tint:#FBE4DE}.card.mom:nth-child(6n+2){--tint:#E4DAF1;--r:1.2deg}.card.mom:nth-child(6n+3){--tint:#F9D7DE;--r:-.7deg}
+.card.mom:nth-child(6n+4){--tint:#DCE6F2;--r:1.3deg}.card.mom:nth-child(6n+5){--tint:#E6EEDA;--r:-1.1deg}.card.mom:nth-child(6n){--tint:#F6E5C6;--r:.8deg}
+.card.mom::before{content:"♥";position:absolute;right:18px;top:14px;color:rgba(43,34,64,.28);font-size:20px}
+.card.mom::after{content:"";position:absolute;inset:7px;border:2px dashed rgba(43,34,64,.16);border-radius:15px;pointer-events:none}
+.card.mom .e{font-size:44px;line-height:1}
+.card.mom .ex{margin-top:auto;background:rgba(255,255,255,.7);border-radius:14px;padding:9px 12px;position:relative;z-index:1}
+.rv.in.card.mom:hover,.card.mom:hover{transform:translateY(-9px) rotate(0deg) scale(1.025);box-shadow:0 8px 0 rgba(43,34,64,.2),0 22px 34px rgba(43,34,64,.18)}
+
+/* Problema y precio: más cartas */
+.problem .card{background:var(--grain),var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:var(--cardsh);--r:-1.2deg}
+.problem .card:nth-child(2){--r:1deg}
+.plan{background:var(--grain),var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:var(--cardsh);--r:-1deg}
+.plan.plus{background:var(--grain),var(--butter);border-color:var(--ink);--r:1deg}
+.rv.in.card:hover,.rv.in.plan:hover{transform:translateY(-6px) rotate(0deg)}
+
+/* Cierre: la última carta del mazo */
+.final{position:relative;isolation:isolate;max-width:640px;margin:64px auto 36px;padding:0;--r:0deg}
+.final .fcard{position:relative;padding:14px 22px 30px;background:var(--grain),var(--paper);border:3px solid var(--ink);border-radius:30px;box-shadow:var(--cardsh)}
+.final::before,.final::after{content:"";position:absolute;inset:0;z-index:-1;border:3px solid var(--ink);border-radius:30px;background:var(--grain),#F9C9D3;box-shadow:0 5px 0 rgba(43,34,64,.18)}
+.final::before{transform:rotate(-4deg)}
+.final::after{background:var(--grain),#E4DAF1;transform:rotate(3.5deg)}
+
+@media(max-width:700px){
+  .tilt::before{transform:translate(-8px,6px) rotate(-6deg)}.tilt::after{transform:translate(8px,5px) rotate(5deg)}
+  .tilt::before,.tilt::after{inset:8px 8px}
+  .final::before{transform:rotate(-3deg)}.final::after{transform:rotate(2.5deg)}
+}
+@media(prefers-reduced-motion:reduce){.phone.out,.phone.deal,.ans:not(.sealed) .bub{animation:none}.tilt{transition:none}}
+.grass details{background:var(--grain),var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 rgba(43,34,64,.18);transition:transform .2s,box-shadow .2s}
+.grass details:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(43,34,64,.2)}
+.final .ctah{margin:4px auto 0}
+.rv.final{--d:0deg}
+html,body{overflow-x:clip}
+.hvis .rq{min-height:3.5em}
+.hvis .bub span{min-height:2.6em}

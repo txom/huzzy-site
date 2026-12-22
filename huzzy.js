@@ -93,7 +93,7 @@ if (!reduced && 'IntersectionObserver' in window) {
     const el = e.target; io.unobserve(el); el.classList.add('in');
     el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; el.style.transitionProperty = 'transform,box-shadow,background'; el.style.transitionDuration = '.2s'; }, { once: true });
   }), { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-  document.querySelectorAll('.grass .card,.grass .steps li,.grass .plan,.grass details,.trust .titem').forEach((el) => {
+  document.querySelectorAll('.grass .card,.grass .steps li,.grass .plan,.grass details,.grass .final,.trust .titem').forEach((el) => {
     el.classList.add('rv');
     el.style.transitionDelay = Math.min([...el.parentElement.children].indexOf(el), 5) * 80 + 'ms';
     io.observe(el);
@@ -132,13 +132,34 @@ if (stick && heroCta) {
   }, { passive: true });
 }
 
-// Demo de la cabecera: se sella y se revela sola en bucle, hasta que alguien la toca.
+// Demo de la cabecera: la carta se sella, se revela, se lanza y llega otra pregunta. Se para en cuanto alguien toca el botón.
 document.querySelectorAll('.phone[data-auto]').forEach((p) => {
-  const ans = p.querySelector('.ans'), b = p.querySelector('[data-reveal]');
+  const ans = p.querySelector('.ans'), b = p.querySelector('[data-reveal]'), tag = p.querySelector('.rtag'), q = p.querySelector('.rq');
+  const [sa, sb] = p.querySelectorAll('.bub span'), deck = JSON.parse(p.dataset.deck || '[]');
   const set = (sealed) => { ans.classList.toggle('sealed', sealed); b.textContent = sealed ? b.dataset.show : b.dataset.hide; };
   if (reduced) return set(false);
-  let t;
-  const loop = () => { set(true); t = setTimeout(() => { set(false); t = setTimeout(loop, 4500); }, 1800); };
+  let t, i = 0;
+  const loop = () => { set(true); t = setTimeout(() => { set(false); t = setTimeout(deck.length > 1 ? deal : loop, 4200); }, 1800); };
+  const deal = () => {
+    p.classList.add('out');
+    t = setTimeout(() => {
+      const c = deck[++i % deck.length];
+      p.dataset.tone = c.tone; tag.textContent = c.tag; q.textContent = c.q; sa.textContent = c.a; sb.textContent = c.b;
+      set(true); p.classList.remove('out'); p.classList.add('deal');
+      t = setTimeout(() => { p.classList.remove('deal'); loop(); }, 650);
+    }, 450);
+  };
   loop();
-  b.addEventListener('click', () => clearTimeout(t), true);
+  b.addEventListener('click', () => { clearTimeout(t); p.classList.remove('out', 'deal'); }, true);
+});
+
+// Inclinación 3D del mazo con el ratón (solo en pantallas con puntero).
+if (!reduced && matchMedia('(hover:hover)').matches) document.querySelectorAll('.deck').forEach((d) => {
+  const tilt = d.firstElementChild;
+  d.addEventListener('pointermove', (e) => {
+    const r = d.getBoundingClientRect();
+    tilt.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - .5) * 9) + 'deg');
+    tilt.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 12) + 'deg');
+  });
+  d.addEventListener('pointerleave', () => { tilt.style.setProperty('--rx', '0deg'); tilt.style.setProperty('--ry', '0deg'); });
 });
