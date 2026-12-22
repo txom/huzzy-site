@@ -100,12 +100,6 @@ if (!reduced && 'IntersectionObserver' in window) {
   });
 }
 
-// Demo de la portada: revela las dos respuestas.
-document.querySelectorAll('[data-reveal]').forEach((b) => b.addEventListener('click', () => {
-  const sealed = b.parentElement.querySelector('.ans').classList.toggle('sealed');
-  b.textContent = sealed ? b.dataset.show : b.dataset.hide;
-}));
-
 // Formulario de invitación. Sin JS se envía normal y FormSubmit vuelve a la portada.
 document.querySelectorAll('form.inv').forEach((f) => {
   const msg = f.parentElement.querySelector('.msg');
@@ -123,7 +117,7 @@ document.querySelectorAll('form.inv').forEach((f) => {
 });
 
 // Botón fijo en móvil: sale al pasar el botón de la cabecera y se esconde al llegar a la llamada final o al formulario.
-const stick = document.querySelector('.stick'), heroCta = document.querySelector('.hero .stores');
+const stick = document.querySelector('.stick'), heroCta = document.querySelector('.hero .table');
 if (stick && /android/i.test(navigator.userAgent)) stick.href = 'https://play.google.com/store/apps/details?id=com.gethuzzy.app&referrer=utm_source%3Dhuzzy.app%26utm_medium%3Dlanding';
 if (stick && heroCta) {
   const fin = document.querySelector('.final');
@@ -132,34 +126,52 @@ if (stick && heroCta) {
   }, { passive: true });
 }
 
-// Demo de la cabecera: la carta se sella, se revela, se lanza y llega otra pregunta. Se para en cuanto alguien toca el botón.
-document.querySelectorAll('.phone[data-auto]').forEach((p) => {
-  const ans = p.querySelector('.ans'), b = p.querySelector('[data-reveal]'), tag = p.querySelector('.rtag'), q = p.querySelector('.rq');
-  const [sa, sb] = p.querySelectorAll('.bub span'), deck = JSON.parse(p.dataset.deck || '[]');
-  const set = (sealed) => { ans.classList.toggle('sealed', sealed); b.textContent = sealed ? b.dataset.show : b.dataset.hide; };
-  if (reduced) return set(false);
-  let t, i = 0;
-  const loop = () => { set(true); t = setTimeout(() => { set(false); t = setTimeout(deck.length > 1 ? deal : loop, 4200); }, 1800); };
-  const deal = () => {
-    p.classList.add('out');
-    t = setTimeout(() => {
-      const c = deck[++i % deck.length];
-      p.dataset.tone = c.tone; tag.textContent = c.tag; q.textContent = c.q; sa.textContent = c.a; sb.textContent = c.b;
-      set(true); p.classList.remove('out'); p.classList.add('deal');
-      t = setTimeout(() => { p.classList.remove('deal'); loop(); }, 650);
-    }, 450);
+// Cabecera: partida de una carta. Eliges de tu mano, tu carta va a la mesa y se abren las dos a la vez.
+document.querySelectorAll('[data-game]').forEach((table) => {
+  const g = JSON.parse(table.dataset.game), $ = (s) => table.querySelector(s);
+  const me = $('.me'), them = $('.them'), pile = $('.pile'), hint = $('.hint'), hand = $('.hand'), after = $('.after'), qcard = $('.qcard');
+  let i = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms));
+  const fly = (el, from, ms = 480) => {
+    if (reduced) return;
+    const a = from.getBoundingClientRect(), b = el.getBoundingClientRect();
+    el.animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) rotate(-14deg) scale(${Math.min(1, a.width / b.width)})` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
   };
-  loop();
-  b.addEventListener('click', () => { clearTimeout(t); p.classList.remove('out', 'deal'); }, true);
-});
-
-// Inclinación 3D del mazo con el ratón (solo en pantallas con puntero).
-if (!reduced && matchMedia('(hover:hover)').matches) document.querySelectorAll('.deck').forEach((d) => {
-  const tilt = d.firstElementChild;
-  d.addEventListener('pointermove', (e) => {
-    const r = d.getBoundingClientRect();
-    tilt.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - .5) * 9) + 'deg');
-    tilt.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 12) + 'deg');
+  hand.addEventListener('click', async (e) => {
+    const c = e.target.closest('.hc');
+    if (!c || table.classList.contains('busy')) return;
+    table.classList.add('busy');
+    me.querySelector('b').textContent = c.textContent;
+    them.querySelector('b').textContent = g.cards[i].b;
+    me.classList.add('dealt');
+    fly(me.querySelector('.pc'), c);
+    hand.hidden = true; // después de fly(): la carta sale de donde estaba
+    hint.textContent = g.secret;
+    await wait(900);
+    me.classList.add('up');
+    await wait(160);
+    them.classList.add('up');
+    them.querySelector('.who').textContent = g.done;
+    await wait(500);
+    hint.textContent = g.after;
+    after.hidden = false;
   });
-  d.addEventListener('pointerleave', () => { tilt.style.setProperty('--rx', '0deg'); tilt.style.setProperty('--ry', '0deg'); });
+  $('[data-next]').addEventListener('click', async () => {
+    me.classList.remove('up'); them.classList.remove('up');
+    await wait(350);
+    me.classList.remove('dealt');
+    const k = g.cards[(i = (i + 1) % g.cards.length)];
+    qcard.dataset.tone = k.tone;
+    qcard.querySelector('.rtag').textContent = k.tag;
+    qcard.querySelector('.rq').textContent = k.q;
+    [...hand.children].forEach((c, n) => { c.textContent = k.o[n]; });
+    them.querySelector('.who').textContent = g.wait;
+    hint.textContent = g.pick;
+    hand.hidden = false; after.hidden = true;
+    fly(qcard, pile.parentElement.querySelector('.them'));
+    table.classList.remove('busy');
+  });
+  // reparto de entrada: las cartas salen del mazo
+  fly(them.querySelector('.pc'), pile, 700);
+  [...hand.children].forEach((c, n) => fly(c, pile, 600 + n * 120));
 });
