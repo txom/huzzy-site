@@ -310,3 +310,13 @@ a.gchip{text-decoration:none;display:inline-block}
 }
 @media(min-width:900px){.hero.split .hl{white-space:nowrap}}
 .lock{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);display:block;width:max-content;max-width:88%;background:rgba(255,255,255,.92);border-radius:99px;padding:5px 12px;font-size:13px;line-height:1.25;white-space:normal;text-align:center}
+/* Imagen para historias */
+.btn.story,button.btn.story{background:var(--ink);border-bottom-color:#000}
+.btn.story::before{content:"📲 "}
+.story-d{border:0;border-radius:26px;padding:18px;width:min(360px,92vw);max-height:92vh;text-align:center;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(43,34,64,.35)}
+.story-d::backdrop{background:rgba(43,34,64,.6)}
+.story-d img{display:block;height:min(52vh,560px);max-width:100%;margin:6px auto 12px;border-radius:18px;border:2px solid var(--line)}
+.story-d .btn{margin:4px;font-size:18px;padding:10px 22px;text-decoration:none}
+.story-d [data-close]{position:absolute;top:8px;right:8px}
+.story-d p{margin:8px 0;font-size:15px}
+.tnames li{flex-wrap:wrap}.tnames li>span{margin-right:auto}

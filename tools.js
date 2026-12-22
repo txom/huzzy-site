@@ -38,19 +38,131 @@
   const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
   const onClick = (fn) => root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fn(b); });
 
+
+  // ---------- Compartir en historias (Instagram, TikTok) ----------
+  // Cada herramienta deja en `card` una función que describe su resultado; el botón [data-story] la pinta en una imagen 9:16.
+  // Una web no puede publicar en esas apps: se abre el menú de compartir del móvil con la imagen, o se guarda.
+  let card = null;
+  const storyBtn = '<button type="button" class="btn story" data-story>Share to Instagram or TikTok</button>';
+  const FONT = 'Nunito, system-ui, sans-serif', INK = '#2B2240', ROSE = '#D95D7A', SOFT = '#7C7390';
+  const wrap = (x, text, max) => String(text).split('\n').flatMap((para) => {
+    const out = []; let line = '';
+    for (const word of para.split(/\s+/)) {
+      const next = line ? `${line} ${word}` : word;
+      if (x.measureText(next).width <= max) line = next;
+      else {
+        if (line) out.push(line);
+        line = word;
+        while (x.measureText(line).width > max && line.length > 1) { let n = line.length - 1; while (n > 1 && x.measureText(line.slice(0, n)).width > max) n--; out.push(line.slice(0, n)); line = line.slice(n); }
+      }
+    }
+    out.push(line); return out;
+  });
+  const mascot = (color) => new Promise((res) => {
+    if (typeof huzzy !== 'function') { res(null); return; }
+    const img = new Image();
+    img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(huzzy(color).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" '))}`;
+  });
+  const rrect = (x, l, t, w, hh, r) => { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + hh, r); x.arcTo(l + w, t + hh, l, t + hh, r); x.arcTo(l, t + hh, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); };
+
+  async function storyImage(c) {
+    if (document.fonts) await Promise.all([700, 800].map((w) => document.fonts.load(`${w} 60px Nunito`))).catch(() => {});
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#FBF3F1'; x.fillRect(0, 0, 1080, 1920);
+    x.fillStyle = '#F6D3D0'; x.beginPath(); x.ellipse(540, 1960, 880, 470, 0, 0, 7); x.fill();
+    x.textAlign = 'center'; x.textBaseline = 'top';
+    x.font = `60px ${FONT}`; [['💗', 130, 250], ['✨', 950, 300], ['💞', 130, 1790], ['💗', 950, 1800]].forEach(([e, l, t]) => x.fillText(e, l, t));
+    const [a, b] = await Promise.all([mascot('#FFB9A8'), mascot('#E7B9CD')]);
+    if (a) x.drawImage(a, 325, 140, 230, 230);
+    if (b) x.drawImage(b, 525, 140, 230, 230);
+    // tarjeta
+    const top = 410, height = 1070;
+    x.fillStyle = '#EBDCE0'; rrect(x, 70, top + 10, 940, height, 64); x.fill();
+    x.fillStyle = '#fff'; rrect(x, 70, top, 940, height, 64); x.fill();
+    x.strokeStyle = '#EFE0E4'; x.lineWidth = 4; x.stroke();
+    // bloques: se miden y se encogen hasta que quepan en la tarjeta
+    const blocks = [];
+    const add = (text, size, weight, color, gap, box) => { if (text) blocks.push({ text, size, weight, color, gap, box }); };
+    add(c.kicker && String(c.kicker).toUpperCase(), 38, 800, ROSE, 0);
+    add(c.big, 250, 800, ROSE, 24);
+    add(c.title, 76, 800, INK, 24);
+    add(c.body, 54, 700, INK, 36);
+    (c.lines || []).forEach((l, i) => add(l, 44, 700, c.boxes ? INK : SOFT, i ? 16 : 40, c.boxes));
+    let k = 1, laid, total;
+    for (; k > 0.3; k -= 0.04) {
+      total = 0;
+      laid = blocks.map((bl) => {
+        const max = bl.box ? 740 : 820;
+        let size = Math.round(bl.size * k);
+        x.font = `${bl.weight} ${size}px ${FONT}`;
+        // una palabra suelta no se parte: encoge solo su bloque, no toda la tarjeta
+        const widest = Math.max(...String(bl.text).split(/\s+/).map((wd) => x.measureText(wd).width));
+        if (widest > max) { size = Math.max(30, Math.floor((size * max) / widest)); x.font = `${bl.weight} ${size}px ${FONT}`; }
+        const rows = wrap(x, bl.text, max), lh = Math.round(size * (bl.size > 150 ? 1.08 : 1.28));
+        const hh = rows.length * lh + (bl.box ? 36 * k : 0);
+        total += hh + bl.gap * k;
+        return { ...bl, rows, lh, hh, font: size };
+      });
+      if (total <= height - 120) break;
+    }
+    let y = top + (height - total) / 2;
+    for (const bl of laid) {
+      y += bl.gap * k;
+      if (bl.box) { x.setLineDash([14, 12]); x.strokeStyle = ROSE; x.lineWidth = 3; rrect(x, 130, y, 820, bl.hh, 28); x.stroke(); x.setLineDash([]); }
+      x.font = `${bl.weight} ${bl.font}px ${FONT}`; x.fillStyle = bl.color;
+      bl.rows.forEach((r, i) => x.fillText(r, 540, y + (bl.box ? 18 * k : 0) + i * bl.lh + (bl.lh - bl.font) / 2));
+      y += bl.hh;
+    }
+    // llamada y dirección, con hueco punteado para la pegatina de enlace
+    x.fillStyle = INK; x.font = `800 50px ${FONT}`; x.fillText(c.cta || 'Your turn', 540, 1530, 900);
+    x.fillStyle = '#fff'; rrect(x, 110, 1610, 860, 130, 65); x.fill();
+    x.setLineDash([16, 14]); x.strokeStyle = ROSE; x.lineWidth = 4; x.stroke(); x.setLineDash([]);
+    x.fillStyle = ROSE; x.textBaseline = 'middle'; x.font = `800 40px ${FONT}`; x.fillText(`huzzy.app${location.pathname.replace(/\.html$/, '')}`, 540, 1677, 800);
+    return new Promise((res) => cv.toBlob(res, 'image/png'));
+  }
+
+  async function shareStory(c, btn) {
+    const link = c.link || `${location.origin}${location.pathname}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(link).catch(() => {}); // antes de esperar nada: aún cuenta como toque
+    btn.disabled = true;
+    const blob = await storyImage(c).catch(() => null);
+    btn.disabled = false;
+    if (!blob) return;
+    const file = new File([blob], 'huzzy-story.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
+    const inApp = /Instagram|musical_ly|BytedanceWebview|TikTok|FBAN|FBAV|Snapchat/i.test(navigator.userAgent); // ahí no se puede descargar
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    document.querySelector('dialog.story-d')?.remove();
+    const d = document.createElement('dialog'); d.className = 'story-d noprint'; d.setAttribute('aria-label', 'Share your story image');
+    d.innerHTML = `<button type="button" class="cpx" data-close aria-label="Close">×</button><img src="${url}" alt="Your image to share, 9:16">
+${canShare ? '<button type="button" class="btn" data-native>Share image</button>' : ''}
+${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.</p>' : `<a class="btn${canShare ? ' ghost' : ''}" href="${url}" download="huzzy-story.png">Save image</a>`}
+<p class="tsub">Your link is copied. In an Instagram story, add the Link sticker, paste it and place it on the dotted box. On TikTok, post the image as a photo.</p>
+<button type="button" class="btn ghost" data-link>Copy link again</button>`;
+    d.addEventListener('click', (e) => {
+      if (e.target === d || e.target.closest('[data-close]')) d.close();
+      else if (e.target.closest('[data-native]')) navigator.share({ files: [file] }).catch(() => {});
+      else if (e.target.closest('[data-link]')) copy(link, e.target.closest('[data-link]'));
+    });
+    d.addEventListener('close', () => { d.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
+    document.body.append(d); d.showModal();
+  }
+  // Fuera de .tool también hay botones (párrafos), así que se escucha en el documento.
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-story]'); if (!b || !card) return; const c = card(b); if (c) shareStory(c, b); });
+
   const TOOLS = {
     // ---------- 1. Días juntos ----------
     days() {
       root.innerHTML = '<div class="tbox"><label class="tl" for="d">The day you got together</label><div class="trow"><input id="d" type="date" class="tin"><button type="button" class="btn" data-go>Count the days</button></div></div><div class="tout" aria-live="polite"></div>';
       const inp = $('#d'), out = $('.tout');
       inp.max = iso(TODAY);
-      let shown = null;
       const MILES = [100, 200, 300, 365, 500, 730, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7000, 10000];
       const calc = () => {
         const s = parse(inp.value);
-        if (!s) { out.innerHTML = '<p class="tmsg">Pick a date first.</p>'; shown = null; return; }
+        if (!s) { out.innerHTML = '<p class="tmsg">Pick a date first.</p>'; card = null; return; }
         const days = Math.round((TODAY - s.t) / DAY);
-        if (days < 0) { out.innerHTML = `<div class="tcard"><p class="tbig">${num(-days)}</p><p>days to go until ${fmt(s.t)}</p></div>`; shown = null; return; }
+        if (days < 0) { out.innerHTML = `<div class="tcard"><p class="tbig">${num(-days)}</p><p>days to go until ${fmt(s.t)}</p><div class="gbtns">${storyBtn}</div></div>`; card = () => ({ kicker: 'Countdown', big: num(-days), title: 'days to go', lines: [`Until ${fmt(s.t)}`], cta: 'Start your own countdown' }); return; }
         let y = now.getFullYear() - s.y, m = now.getMonth() - s.m, d = now.getDate() - s.d;
         if (d < 0) { m--; d += dim(now.getFullYear(), now.getMonth() - 1); }
         if (m < 0) { y--; m += 12; }
@@ -60,31 +172,17 @@
         const past = MILES.filter((n) => n <= days).slice(-1), next = MILES.filter((n) => n > days).slice(0, 4);
         const row = (n) => `<tr><td>Day ${num(n)}</td><td>${fmt(s.t + n * DAY)}</td><td>${n <= days ? 'passed' : when(Math.round((s.t + n * DAY - TODAY) / DAY))}</td></tr>`;
         const parts = [y && `${y} ${y === 1 ? 'year' : 'years'}`, m && `${m} ${m === 1 ? 'month' : 'months'}`, `${d} ${d === 1 ? 'day' : 'days'}`].filter(Boolean);
-        shown = { days, text: parts.join(', '), next: a };
+        card = () => ({ kicker: 'We have been together', big: num(days), title: days === 1 ? 'day' : 'days', lines: [parts.join(', '), `Since ${fmt(s.t)}`], cta: 'How long have you two been together?' });
         out.innerHTML = `<div class="tcard"><p class="tbig">${num(days)}</p><p class="tunit">${days === 1 ? 'day' : 'days'} together</p><p class="tsub">${parts.join(', ')}</p>
 <ul class="tstats"><li><b>${num(Math.floor(days / 7))}</b> weeks</li><li><b>${num(Math.floor(days / 30.4375))}</b> months</li><li><b>${num(days * 24)}</b> hours</li></ul>
 <p><b>Next anniversary:</b> year ${a.n}, ${fmt(a.t)} (${when(Math.round((a.t - TODAY) / DAY))})<br><b>Next monthiversary:</b> ${fmt(mt)} (${when(Math.round((mt - TODAY) / DAY))})</p>
 <table class="ttab"><thead><tr><th>Milestone</th><th>Date</th><th></th></tr></thead><tbody>${[...past, ...next].map(row).join('')}</tbody></table>
-<div class="gbtns"><button type="button" class="btn" data-link>Copy link</button><button type="button" class="btn ghost" data-pic>Download picture</button></div></div>`;
-      };
-      const pic = () => {
-        const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
-        const x = c.getContext('2d'), F = 'Nunito, system-ui, sans-serif';
-        x.fillStyle = '#FBF3F1'; x.fillRect(0, 0, 1080, 1350);
-        x.fillStyle = '#F6D3D0'; x.beginPath(); x.ellipse(540, 1350, 900, 420, 0, 0, 7); x.fill();
-        x.textAlign = 'center'; x.fillStyle = '#2B2240';
-        x.font = `800 56px ${F}`; x.fillText('We have been together', 540, 330);
-        x.fillStyle = '#D95D7A'; x.font = `800 260px ${F}`; x.fillText(num(shown.days), 540, 660);
-        x.fillStyle = '#2B2240'; x.font = `800 70px ${F}`; x.fillText(shown.days === 1 ? 'day' : 'days', 540, 770);
-        x.font = `700 46px ${F}`; x.fillStyle = '#7C7390'; x.fillText(shown.text, 540, 870);
-        x.font = `800 44px ${F}`; x.fillStyle = '#B8445F'; x.fillText('huzzy.app/days-together-calculator', 540, 1240);
-        c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'days-together.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+<div class="gbtns"><button type="button" class="btn" data-link>Copy link</button>${storyBtn}</div></div>`;
       };
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.hasAttribute('data-go')) calc();
         else if (b.hasAttribute('data-link')) copy(`${location.origin}${location.pathname}?d=${inp.value}`, b);
-        else if (b.hasAttribute('data-pic') && shown) (document.fonts ? document.fonts.ready : Promise.resolve()).then(pic);
       });
       inp.addEventListener('change', calc);
       const q = new URLSearchParams(location.search).get('d');
@@ -96,12 +194,14 @@
       root.innerHTML = '<div class="tbox"><div class="trow"><div><label class="tl" for="d">The day you got together or married</label><input id="d" type="date" class="tin"></div><div><label class="tl" for="y">Or the anniversary year</label><input id="y" type="number" class="tin" min="1" max="75" placeholder="e.g. 5"></div></div><button type="button" class="btn" data-go>Show the gifts</button></div><div class="tout" aria-live="polite"></div>';
       const out = $('.tout');
       const entry = (y) => D.gifts.find((g) => g.y === y);
-      const card = (y, lead) => {
+      const giftCard = (y, lead) => {
         const g = entry(y);
         document.querySelectorAll('tr[data-y]').forEach((r) => r.classList.toggle('on', +r.dataset.y === y));
-        if (g) return `<div class="tcard"><p class="tsub">${lead}</p><p class="tbig">Year ${y}</p><ul class="tlist"><li><b>Traditional:</b> ${h(g.trad)}</li><li><b>Modern:</b> ${h(g.mod)}</li><li><b>Gemstone:</b> ${h(g.gem)}</li><li><b>Ideas:</b> ${h(g.idea)}</li></ul></div>`;
+        card = () => (g ? { kicker: 'Anniversary gift', big: `Year ${y}`, lines: [`Traditional: ${g.trad}`, `Modern: ${g.mod}`, `Gemstone: ${g.gem}`], cta: 'Which anniversary are you on?' }
+          : { kicker: 'Anniversary gift', big: `Year ${y}`, title: 'No official gift. We get to choose.', cta: 'Which anniversary are you on?' });
+        if (g) return `<div class="tcard"><p class="tsub">${lead}</p><p class="tbig">Year ${y}</p><ul class="tlist"><li><b>Traditional:</b> ${h(g.trad)}</li><li><b>Modern:</b> ${h(g.mod)}</li><li><b>Gemstone:</b> ${h(g.gem)}</li><li><b>Ideas:</b> ${h(g.idea)}</li></ul><div class="gbtns">${storyBtn}</div></div>`;
         const near = D.gifts.find((x) => x.y > y);
-        return `<div class="tcard"><p class="tsub">${lead}</p><p class="tbig">Year ${y}</p><p>There is no official gift for year ${y}.${near ? ` The next milestone is year ${near.y}: ${h(near.trad)} (traditional) or ${h(near.mod)} (modern). Borrow its theme, or try ${h(near.idea.split(',')[0].toLowerCase())}.` : ' Pick a gift that matches the story of your years together.'}</p></div>`;
+        return `<div class="tcard"><p class="tsub">${lead}</p><p class="tbig">Year ${y}</p><p>There is no official gift for year ${y}.${near ? ` The next milestone is year ${near.y}: ${h(near.trad)} (traditional) or ${h(near.mod)} (modern). Borrow its theme, or try ${h(near.idea.split(',')[0].toLowerCase())}.` : ' Pick a gift that matches the story of your years together.'}</p><div class="gbtns">${storyBtn}</div></div>`;
       };
       const go = () => {
         const s = parse($('#d').value), yr = Math.round(+$('#y').value);
@@ -109,8 +209,8 @@
           if (s.t > TODAY) { out.innerHTML = '<p class="tmsg">That date is in the future. Type the year you are celebrating instead.</p>'; return; }
           const a = nextAnn(s);
           if (a.n < 1) { out.innerHTML = '<p class="tmsg">Your first anniversary is a year after that date.</p>'; return; }
-          out.innerHTML = card(a.n, `Your next anniversary is ${fmt(a.t)} (${when(Math.round((a.t - TODAY) / DAY))}).`);
-        } else if (yr >= 1 && yr <= 75) out.innerHTML = card(yr, 'The gifts for this anniversary:');
+          out.innerHTML = giftCard(a.n, `Your next anniversary is ${fmt(a.t)} (${when(Math.round((a.t - TODAY) / DAY))}).`);
+        } else if (yr >= 1 && yr <= 75) out.innerHTML = giftCard(yr, 'The gifts for this anniversary:');
         else out.innerHTML = '<p class="tmsg">Pick a date or type a year from 1 to 75.</p>';
       };
       root.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go(); });
@@ -122,17 +222,18 @@
       const B = [['any', 'Any budget'], ['free', 'Free'], ['cheap', 'Up to $25'], ['splurge', 'Over $25']];
       let w = 'any', b = 'any', bag = [];
       const pool = () => D.dates.filter((x) => (w === 'any' || x.w === w) && (b === 'any' || (b === 'free' ? x.b === 0 : b === 'cheap' ? x.b <= 1 : x.b === 2)));
-      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><div class="gchips" data-b></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><div class="gbtns"><button type="button" class="btn" data-next>Another idea</button><button type="button" class="btn ghost" data-copy>Copy</button></div><p class="gcount"></p></div>';
+      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><div class="gchips" data-b></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><div class="gbtns"><button type="button" class="btn" data-next>Another idea</button><button type="button" class="btn ghost" data-copy>Copy</button></div><div class="gbtns">' + storyBtn + '</div><p class="gcount"></p></div>';
       const tag = $('.gtag'), q = $('.gq'), cnt = $('.gcount');
       const draw = () => {
         $('[data-w]').innerHTML = chips(W, w, 'w'); $('[data-b]').innerHTML = chips(B, b, 'b');
       };
       const next = () => {
         const p = pool();
-        if (!p.length) { tag.textContent = ''; q.textContent = 'No ideas match both filters. Try another budget.'; cnt.textContent = ''; return; }
+        if (!p.length) { card = null; tag.textContent = ''; q.textContent = 'No ideas match both filters. Try another budget.'; cnt.textContent = ''; return; }
         if (!bag.length) bag = p.map((_, i) => i).sort(() => Math.random() - 0.5);
         const x = p[bag.pop() % p.length];
         tag.textContent = `${W.find((v) => v[0] === x.w)[1]} · ${['Free', 'Up to $25', 'Over $25'][x.b]}`;
+        card = () => ({ kicker: 'Date night idea', title: x.t, lines: [tag.textContent], cta: 'Get your own date idea' });
         q.textContent = x.t; cnt.textContent = `${p.length} ${p.length === 1 ? 'idea' : 'ideas'} in this selection`;
       };
       root.addEventListener('click', (e) => {
@@ -176,9 +277,10 @@
         const ab = blends(A, B), ba = blends(B, A), mix = [];
         for (let i = 0; mix.length < 10 && (i < ab.length || i < ba.length); i++) for (const w of [ab[i], ba[i]]) if (w && !mix.includes(w) && mix.length < 10) mix.push(w);
         const na = cap(A), nb = cap(B);
+        card = (b) => ({ kicker: `${na} + ${nb}`, big: b.dataset.n || cap(mix[0]), title: 'is our couple name', cta: 'What is your couple name?' });
         const extra = [`#${na}${nb}`, `${na} & ${nb}`, `${na} + ${nb}`, `Team ${na} and ${nb}`];
         out.innerHTML = mix.length
-          ? `<div class="tcard"><p class="tsub">Best blends first</p><ul class="tnames">${mix.map((w) => `<li><span>${h(cap(w))}</span><button type="button" class="btn ghost" data-c="${h(cap(w))}">Copy</button></li>`).join('')}</ul><p class="tsub">Other ways to say it</p><ul class="tnames">${extra.map((w) => `<li><span>${h(w)}</span><button type="button" class="btn ghost" data-c="${h(w)}">Copy</button></li>`).join('')}</ul></div>`
+          ? `<div class="tcard"><div class="gbtns">${storyBtn}</div><p class="tsub">Best blends first</p><ul class="tnames">${mix.map((w) => `<li><span>${h(cap(w))}</span><button type="button" class="btn ghost" data-story data-n="${h(cap(w))}">Story</button><button type="button" class="btn ghost" data-c="${h(cap(w))}">Copy</button></li>`).join('')}</ul><p class="tsub">Other ways to say it</p><ul class="tnames">${extra.map((w) => `<li><span>${h(w)}</span><button type="button" class="btn ghost" data-c="${h(w)}">Copy</button></li>`).join('')}</ul></div>`
           : `<div class="tcard"><p>These names are too short to blend well. Try a longer nickname, or use ${h(extra[1])}.</p></div>`;
       };
       root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-go')) go(); else if (b.dataset.c) copy(b.dataset.c, b); });
@@ -208,7 +310,8 @@
         const low = rest[0][0];
         const bars = Object.entries(areas).map(([k, v]) => `<li><span>${h(k)}</span><i style="--w:${Math.round((v.s / v.m) * 100)}%"></i><b>${v.s}/${v.m}</b></li>`).join('');
         const safe = worst < 2 ? `<div class="tsafe"><h3>${worst === 0 ? 'Your safety answers matter most' : 'A note about safety'}</h3><p>${worst === 0 ? 'You told us you are afraid of your partner or that they control parts of your life. That deserves to be taken seriously, whatever your total score.' : 'Some of your answers suggest pressure or tension that can wear you down. If it feels worse over time, please talk to someone.'}</p><p>In the US, the National Domestic Violence Hotline is free and private: <b>1-800-799-7233</b>, text <b>START</b> to <b>88788</b>, or chat at <a href="https://www.thehotline.org" rel="noopener">thehotline.org</a>. Outside the US, search for your local helpline. If you are in immediate danger, call your emergency number.</p></div>` : '';
-        draw(`${safe}<p class="qstep">Your result</p><p class="qscore">${total} of ${max}</p><h3>${band[0]}</h3><p>${band[1]}</p><ul class="tbars">${bars}</ul><h3>Start with: ${h(low.toLowerCase())}</h3><p>This was your lowest area. Try these with your partner:</p><ul>${D.talk[low].map((t) => `<li>${h(t)}</li>`).join('')}</ul><p>This is a prompt for reflection, not a diagnosis. For more to talk about, try the <a href="/relationship-check-in-questions">relationship check-in questions</a> or <a href="/questions-to-reconnect-with-your-partner">questions to reconnect</a>.</p><p><button type="button" class="btn ghost" data-again>Take it again</button></p>`);
+        card = worst < 2 ? null : () => ({ kicker: 'Is our relationship healthy?', big: `${total}/${max}`, title: band[0], lines: [`Strongest: ${rest[rest.length - 1][0]}`, `To work on: ${low}`], cta: 'Take the quiz yourself' });
+        draw(`${safe}<p class="qstep">Your result</p><p class="qscore">${total} of ${max}</p><h3>${band[0]}</h3><p>${band[1]}</p>${card ? `<div class="gbtns">${storyBtn}</div>` : ''}<ul class="tbars">${bars}</ul><h3>Start with: ${h(low.toLowerCase())}</h3><p>This was your lowest area. Try these with your partner:</p><ul>${D.talk[low].map((t) => `<li>${h(t)}</li>`).join('')}</ul><p>This is a prompt for reflection, not a diagnosis. For more to talk about, try the <a href="/relationship-check-in-questions">relationship check-in questions</a> or <a href="/questions-to-reconnect-with-your-partner">questions to reconnect</a>.</p><p><button type="button" class="btn ghost" data-again>Take it again</button></p>`);
       };
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
@@ -237,7 +340,8 @@
         const pool = D.letters[type].filter(([l]) => len === 'any' || l === len);
         let pick; do pick = fill(pool[Math.floor(Math.random() * pool.length)][1]); while (pool.length > 1 && pick === last);
         last = pick;
-        out.innerHTML = `<div class="tcard"><label class="tl" for="res">Edit it until it sounds like you</label><textarea id="res" class="tletter" rows="${Math.min(14, pick.split('\n').length + 3)}">${h(pick)}</textarea><div class="gbtns"><button type="button" class="btn" data-copy>Copy</button><button type="button" class="btn ghost" data-go>Another version</button></div></div>`;
+        card = () => ({ kicker: T.find((v) => v[0] === type)[1], body: $('#res').value.trim(), cta: 'Write your own message' });
+        out.innerHTML = `<div class="tcard"><label class="tl" for="res">Edit it until it sounds like you</label><textarea id="res" class="tletter" rows="${Math.min(14, pick.split('\n').length + 3)}">${h(pick)}</textarea><div class="gbtns"><button type="button" class="btn" data-copy>Copy</button><button type="button" class="btn ghost" data-go>Another version</button>${storyBtn}</div></div>`;
       };
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
@@ -266,7 +370,9 @@
         const qs = [0, 1, 2].map((n) => QS[(hv + n * 5) % QS.length]);
         const sa = sign($('#da').value), sb = sign($('#db').value);
         const z = sa && sb ? `<h3>${sa.n} and ${sb.n}</h3><p>${EL[[sa.e, sb.e].sort().join('+')]}</p>` : '';
-        out.innerHTML = `<div class="tcard"><p class="tsub">${h($('#a').value.trim())} + ${h($('#b').value.trim())}</p><p class="tbig">${pct}%</p><h3>${t}</h3><div class="tmeter"><i style="--w:${pct}%"></i></div>${z}<p class="tsub">Just for fun: this number comes from the letters in your names and means nothing about your relationship. Here are three questions that do tell you something. Try them tonight:</p><ul>${qs.map((x) => `<li>${h(x)}</li>`).join('')}</ul><p>More on the <a href="/couples-quiz">couples quiz</a> or the <a href="/couples-question-generator">question generator</a>.</p></div>`;
+        const names = `${$('#a').value.trim()} + ${$('#b').value.trim()}`;
+        card = () => ({ kicker: names, big: `${pct}%`, title: t, lines: sa && sb ? [`${sa.n} and ${sb.n}`] : [], cta: 'Test your names' });
+        out.innerHTML = `<div class="tcard"><p class="tsub">${h($('#a').value.trim())} + ${h($('#b').value.trim())}</p><p class="tbig">${pct}%</p><h3>${t}</h3><div class="tmeter"><i style="--w:${pct}%"></i></div><div class="gbtns">${storyBtn}</div>${z}<p class="tsub">Just for fun: this number comes from the letters in your names and means nothing about your relationship. Here are three questions that do tell you something. Try them tonight:</p><ul>${qs.map((x) => `<li>${h(x)}</li>`).join('')}</ul><p>More on the <a href="/couples-quiz">couples quiz</a> or the <a href="/couples-question-generator">question generator</a>.</p></div>`;
       };
       root.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go(); });
       root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) go(); });
@@ -299,7 +405,8 @@
             const hit = Q.filter((_, n) => guess[n] === data.a[n]).length;
             const msg = hit >= 10 ? 'You know them really well.' : hit >= 7 ? 'You know them well, with a few surprises.' : hit >= 4 ? 'You know the basics. Time to ask more questions.' : 'Plenty to discover. That is the fun part.';
             const miss = Q.map((q, n) => (guess[n] === data.a[n] ? '' : `<div class="qdiff"><b>${h(q.you.replace('{n}', nm))}</b><br>You said: ${h(q.o[guess[n]])}<br>${h(nm)} said: ${h(q.o[data.a[n]])}</div>`)).join('');
-            draw(`<p class="qstep">Your result</p><p class="qscore">${hit} of ${Q.length}</p><p>${msg}</p>${miss ? `<h3>Ask about these</h3>${miss}` : '<p>A perfect score!</p>'}<p><button type="button" class="btn" data-mine>Make your own quiz</button> <button type="button" class="btn ghost" data-start>Try again</button></p>`);
+            card = () => ({ kicker: `${String(data.n || 'My partner').slice(0, 24)}'s quiz`, big: `${hit}/${Q.length}`, title: 'How well do I know them?', lines: [msg], cta: 'How well does your partner know you?' });
+            draw(`<p class="qstep">Your result</p><p class="qscore">${hit} of ${Q.length}</p><p>${msg}</p><div class="gbtns">${storyBtn}</div>${miss ? `<h3>Ask about these</h3>${miss}` : '<p>A perfect score!</p>'}<p><button type="button" class="btn" data-mine>Make your own quiz</button> <button type="button" class="btn ghost" data-start>Try again</button></p>`);
           }
         });
         return;
@@ -313,8 +420,9 @@
           mine[i] = +b.dataset.k;
           if (++i < Q.length) { step(false); return; }
           const link = `${location.origin}${location.pathname}#q=${enc({ n: name || 'Your partner', a: mine })}`;
-          draw(`<p class="qstep">Done</p><p class="qq">Send this link to your partner</p><textarea class="tletter" rows="3" readonly aria-label="Quiz link">${h(link)}</textarea><div class="gbtns"><button type="button" class="btn" data-copy>Copy link</button>${navigator.share ? '<button type="button" class="btn ghost" data-share>Share</button>' : ''}</div><p>They guess your answers and see their score. Only send it to your partner: your answers are in the link.</p>`);
+          draw(`<p class="qstep">Done</p><p class="qq">Send this link to your partner</p><textarea class="tletter" rows="3" readonly aria-label="Quiz link">${h(link)}</textarea><div class="gbtns"><button type="button" class="btn" data-copy>Copy link</button>${navigator.share ? '<button type="button" class="btn ghost" data-share>Share</button>' : ''}</div><div class="gbtns">${storyBtn}</div><p>They guess your answers and see their score. Your answers are in the link, so anyone who has it can find them out.</p>`);
           root.dataset.link = link;
+          card = () => ({ kicker: 'Quiz time', big: '?', title: `How well do you know ${name || 'me'}?`, lines: [`${Q.length} questions. Let's see your score.`], cta: 'Tap the link and guess', link });
         } else if (b.hasAttribute('data-copy')) copy(root.dataset.link, b);
         else if (b.hasAttribute('data-share')) navigator.share({ title: 'How well do you know me?', text: 'I made a quiz about me. How well do you know me?', url: root.dataset.link }).catch(() => {});
       });
@@ -328,7 +436,8 @@
       addEventListener('hashchange', () => location.reload());
       root.dataset.print = '1';
       if (sent && Array.isArray(sent.a)) {
-        root.innerHTML = `<div class="tcard sheet"><h2>${type(sent.t)} application</h2>${sent.to ? `<p class="tsub">To: ${h(str(sent.to, 40))}</p>` : ''}<dl>${F.map((f, i) => `<dt>${h(f.k)}</dt><dd>${h(str(sent.a[i])) || '—'}</dd>`).join('')}</dl><p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print</button><button type="button" class="btn ghost" data-own>Make your own</button></div>`;
+        root.innerHTML = `<div class="tcard sheet"><h2>${type(sent.t)} application</h2>${sent.to ? `<p class="tsub">To: ${h(str(sent.to, 40))}</p>` : ''}<dl>${F.map((f, i) => `<dt>${h(f.k)}</dt><dd>${h(str(sent.a[i])) || '—'}</dd>`).join('')}</dl><p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div><div class="gbtns noprint">${storyBtn}<button type="button" class="btn ghost" onclick="print()">Print</button><button type="button" class="btn ghost" data-own>Make your own</button></div>`;
+        card = () => ({ kicker: `New ${type(sent.t).toLowerCase()} application`, title: str(sent.a[0], 40) || 'A serious candidate', boxes: true, lines: [5, 7, 8, 14].filter((i) => sent.a[i]).map((i) => `${F[i].k.replace(/\?$/, '')}: ${str(sent.a[i], 80)}`), cta: 'Would you hire them?' });
         onClick((b) => { if (b.hasAttribute('data-own')) location.href = location.pathname; });
         return;
       }
@@ -336,7 +445,11 @@
       const to = str(inv && inv.n, 40);
       root.innerHTML = `<div class="gchips noprint" data-t></div><div class="tbox sheet"><h2 data-title></h2>${to ? `<p class="tsub">${h(to)} is waiting for your application.</p>` : ''}<div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="40" autocomplete="off" value="${h(to)}"></div>${F.map((f, i) => `<div><label class="tl" for="f${i}">${h(f.k)}</label>${f.o ? `<select id="f${i}" class="tin"><option value=""></option>${f.o.map((o) => `<option>${h(o)}</option>`).join('')}</select>` : `<input id="f${i}" class="tin" maxlength="200" autocomplete="off" placeholder="${h(f.p)}">`}</div>`).join('')}<p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div>
 <div class="gbtns noprint"><button type="button" class="btn" data-send>Copy my application</button><button type="button" class="btn ghost" onclick="print()">Print</button></div><p class="tmsg noprint" aria-live="polite" data-msg></p>
-<div class="tbox noprint"><p class="qq">Want someone to apply to you?</p><p>Send them a blank one. They fill it in and send it back.</p><div class="trow"><div><label class="tl" for="me">Your name</label><input id="me" class="tin" maxlength="40" autocomplete="off"></div><button type="button" class="btn" data-blank>Copy blank application link</button></div></div>`;
+<div class="tbox noprint"><p class="qq">Want someone to apply to you?</p><p>Send them a blank one. They fill it in and send it back.</p><div class="trow"><div><label class="tl" for="me">Your name</label><input id="me" class="tin" maxlength="40" autocomplete="off"></div><button type="button" class="btn" data-blank>Copy blank application link</button></div><p>Or post on your story that applications are open:</p><div class="gbtns">${storyBtn}</div></div>`;
+      card = () => {
+        const me = $('#me').value.trim();
+        return { kicker: 'Now hiring', big: '💌', title: `${t} applications are open`, lines: [me ? `Apply to ${me}` : 'Send me yours', `${F.length} questions. Serious candidates only.`], cta: 'Apply here', link: linkFor('f', { t, n: me }) };
+      };
       const msg = (m) => { $('[data-msg]').textContent = m; };
       const draw = () => { $('[data-t]').innerHTML = chips(TYPES, t, 't'); $('[data-title]').textContent = `${t} application`; };
       onClick((b) => {
@@ -353,13 +466,17 @@
     // ---------- 10. Cupones de amor ----------
     coupons() {
       root.dataset.print = '1';
-      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="from">From</label><input id="from" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><p>Tap a coupon to rewrite it.</p></div><ul class="coupons"></ul><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print coupons</button><button type="button" class="btn ghost" data-add>Add a coupon</button></div>';
+      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="from">From</label><input id="from" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><p>Tap a coupon to rewrite it.</p></div><ul class="coupons"></ul><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print coupons</button><button type="button" class="btn ghost" data-add>Add a coupon</button>' + storyBtn + '</div>';
       const ul = $('.coupons');
       const who = () => [['From', $('#from').value.trim()], ['To', $('#to').value.trim()]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
       const add = (text) => {
         ul.insertAdjacentHTML('beforeend', `<li><small>Love coupon</small><div class="cpt" contenteditable="true" role="textbox" aria-label="Coupon text">${h(text)}</div><span class="cpf">${h(who())}</span><button type="button" class="cpx noprint" data-x aria-label="Remove coupon">×</button></li>`);
       };
       D.coupons.forEach(add);
+      card = () => {
+        const all = [...ul.querySelectorAll('.cpt')].map((c) => c.textContent.trim()).filter(Boolean), to = $('#to').value.trim();
+        return { kicker: to ? `Love coupons for ${to}` : 'My love coupons', boxes: true, lines: all.slice(0, 6).concat(all.length > 6 ? [`and ${all.length - 6} more`] : []), cta: 'Make your own coupon book' };
+      };
       root.addEventListener('input', (e) => { if (e.target.matches('#from,#to')) ul.querySelectorAll('.cpf').forEach((s) => { s.textContent = who(); }); });
       onClick((b) => {
         if (b.hasAttribute('data-x')) b.closest('li').remove();
@@ -376,7 +493,8 @@
       const out = $('.tout');
       const draw = () => { $('[data-c]').innerHTML = chips(CATS, cat, 'c'); $('[data-n]').innerHTML = chips([['15', '15 questions'], ['20', '20 questions'], ['25', '25 questions']], String(n), 'n'); };
       const show = () => {
-        out.innerHTML = list.length ? `<div class="tcard sheet"><h2>Shoe game questions</h2><ol class="pick">${list.map((q, i) => `<li>${h(q)} <button type="button" class="cpx noprint" data-x="${i}" aria-label="Remove question">×</button></li>`).join('')}</ol></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print the list</button><button type="button" class="btn ghost" data-copy>Copy</button><button type="button" class="btn ghost" data-make>Shuffle again</button></div>` : '';
+        out.innerHTML = list.length ? `<div class="tcard sheet"><h2>Shoe game questions</h2><ol class="pick">${list.map((q, i) => `<li>${h(q)} <button type="button" class="cpx noprint" data-x="${i}" aria-label="Remove question">×</button></li>`).join('')}</ol></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print the list</button><button type="button" class="btn ghost" data-copy>Copy</button><button type="button" class="btn ghost" data-make>Shuffle again</button>${storyBtn}</div>` : '';
+        card = () => ({ kicker: 'Wedding shoe game', title: 'Who is it going to be?', lines: list.slice(0, 6), boxes: true, cta: 'Get your question list' });
       };
       onClick((b) => {
         if (b.dataset.c) { cat = b.dataset.c; draw(); }
@@ -392,10 +510,11 @@
     games() {
       const W = [['text', 'Over text'], ['phone', 'On the phone'], ['person', 'Together'], ['distance', 'Long distance']];
       let w = 'text', bag = [], cur;
-      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><p class="ghow"></p><div class="gbtns"><button type="button" class="btn" data-next>Another game</button><button type="button" class="btn ghost" data-copy>Copy the first move</button></div></div>';
+      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><p class="ghow"></p><div class="gbtns"><button type="button" class="btn" data-next>Another game</button><button type="button" class="btn ghost" data-copy>Copy the first move</button></div><div class="gbtns">' + storyBtn + '</div></div>';
       const next = () => {
         if (!bag.length) bag = shuffle(D.games.filter((g) => g.w.includes(w)));
         cur = bag.pop();
+        card = () => ({ kicker: 'Wanna play?', title: cur.n, body: cur.first, lines: [cur.how], cta: 'Reply with your answer' });
         $('.gtag').textContent = cur.n; $('.gq').textContent = cur.first; $('.ghow').textContent = cur.how;
       };
       const draw = () => { $('[data-w]').innerHTML = chips(W, w, 'w'); bag = []; next(); };
@@ -428,7 +547,8 @@
           const intro = `This agreement is made on ${fmt(TODAY)} between ${a} and ${z}, who like each other enough to write it down. They agree that:`;
           const end = 'This agreement can be changed at any time, as long as both say yes. It is a promise between two people, not a legal contract.';
           text = `Relationship agreement\n\n${intro}\n\n${cl.map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\n${end}`;
-          out.innerHTML = `<div class="tcard sheet"><h2>Relationship agreement</h2><p>${h(intro)}</p><ol>${cl.map((c) => `<li>${h(c)}</li>`).join('')}</ol><p>${end}</p><div class="signs"><p><span></span>${h(a)}</p><p><span></span>${h(z)}</p></div></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print and sign</button><button type="button" class="btn ghost" data-copy>Copy text</button></div>`;
+          out.innerHTML = `<div class="tcard sheet"><h2>Relationship agreement</h2><p>${h(intro)}</p><ol>${cl.map((c) => `<li>${h(c)}</li>`).join('')}</ol><p>${end}</p><div class="signs"><p><span></span>${h(a)}</p><p><span></span>${h(z)}</p></div></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print and sign</button><button type="button" class="btn ghost" data-copy>Copy text</button>${storyBtn}</div>`;
+          card = () => ({ kicker: 'Relationship agreement', title: `${a} + ${z}`, lines: cl.slice(0, 6).map((c, i) => `${i + 1}. ${c}`).concat(cl.length > 6 ? [`and ${cl.length - 6} more`] : []), cta: 'Write yours' });
           out.scrollIntoView({ behavior: 'smooth' });
         } else if (b.hasAttribute('data-copy')) copy(text, b);
       });
@@ -455,7 +575,8 @@
         const same = Q.filter((_, n) => mine[n] === other.a[n]).length, pct = Math.round((same / Q.length) * 100);
         const bars = Object.entries(areas).map(([k, v]) => `<li><span>${h(k)}</span><i style="--w:${Math.round((v.s / v.m) * 100)}%"></i><b>${v.s}/${v.m}</b></li>`).join('');
         const diff = Q.map((q, n) => (mine[n] === other.a[n] ? '' : `<div class="qdiff"><b>${h(q.q)}</b><br>${h(other.n)}: ${h(q.o[other.a[n]])}<br>${h(name)}: ${h(q.o[mine[n]])}</div>`)).join('');
-        draw(`<p class="qstep">${h(other.n)} and ${h(name)}</p><p class="tbig">${pct}%</p><p>You chose the same answer on ${same} of ${Q.length} questions. Different is not bad: it is what is worth talking about.</p><ul class="tbars">${bars}</ul>${diff ? `<h3>Talk about these</h3>${diff}` : '<p>You matched on every single one.</p>'}<div class="gbtns"><button type="button" class="btn" data-res>Copy the result</button><button type="button" class="btn ghost" data-new>Start over</button></div>`);
+        draw(`<p class="qstep">${h(other.n)} and ${h(name)}</p><p class="tbig">${pct}%</p><p>You chose the same answer on ${same} of ${Q.length} questions. Different is not bad: it is what is worth talking about.</p><ul class="tbars">${bars}</ul>${diff ? `<h3>Talk about these</h3>${diff}` : '<p>You matched on every single one.</p>'}<div class="gbtns">${storyBtn}<button type="button" class="btn ghost" data-res>Copy the result</button><button type="button" class="btn ghost" data-new>Start over</button></div>`);
+        card = () => ({ kicker: `${other.n} + ${name}`, big: `${pct}%`, title: 'same answers', lines: Object.entries(areas).map(([k, v]) => `${k}: ${v.s} of ${v.m}`), cta: 'Take it together' });
         link = `${other.n} and ${name} matched on ${same} of ${Q.length} (${pct}%). Try it: ${location.origin}${location.pathname}`;
       };
       const done = () => {
@@ -476,13 +597,14 @@
 
     // ---------- 15. Párrafos ----------
     paragraphs() {
+      card = (b) => ({ body: b.closest('li').firstChild.textContent.trim(), kicker: b.closest('ol').previousElementSibling.textContent.replace(/ paragraphs( for (him|boyfriend))?/i, ''), cta: 'Copy your own' });
       root.innerHTML = '<div class="gchips" data-j></div>';
       const hs = [...document.querySelectorAll('.article > h2')].filter((x) => x.nextElementSibling && x.nextElementSibling.tagName === 'OL');
       $('[data-j]').innerHTML = hs.map((x, i) => { x.id = `p${i}`; return `<a class="gchip" href="#p${i}">${h(x.textContent.replace(/ paragraphs( for (him|boyfriend))?/i, ''))}</a>`; }).join('');
       document.querySelectorAll('.article > ol > li').forEach((li) => {
         const text = li.textContent;
-        li.insertAdjacentHTML('beforeend', ' <button type="button" class="btn ghost copyp">Copy</button>');
-        li.lastElementChild.addEventListener('click', (e) => copy(text, e.currentTarget));
+        li.insertAdjacentHTML('beforeend', ' <button type="button" class="btn ghost copyp">Copy</button> <button type="button" class="btn ghost copyp" data-story>Story</button>');
+        li.querySelector('.copyp').addEventListener('click', (e) => copy(text, e.currentTarget));
       });
     },
   };
