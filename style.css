@@ -301,3 +301,12 @@ a.gchip{text-decoration:none;display:inline-block}
   .sheet.tbox .tin{align-self:end}
 }
 .tool .sheet ol{background:none;border:0;padding:0 0 0 24px}
+/* Cabecera en escritorio: más ancha que el texto de abajo, sin que el titular pise el móvil */
+.hl{white-space:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+@media(min-width:900px){
+  .hero.split{margin-inline:calc((100% - min(1100px,100vw - 40px))/2);grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);gap:26px 40px}
+  .hero.split .stores{justify-content:flex-start}
+  .hero.split .hvis{justify-self:center;width:100%;max-width:330px}
+}
+@media(min-width:900px){.hero.split .hl{white-space:nowrap}}
+.lock{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);display:block;width:max-content;max-width:88%;background:rgba(255,255,255,.92);border-radius:99px;padding:5px 12px;font-size:13px;line-height:1.25;white-space:normal;text-align:center}
