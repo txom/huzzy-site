@@ -53,7 +53,7 @@ document.querySelectorAll('[data-rot]').forEach((box) => {
 });
 
 // Idioma: recordar la elección al cambiar de idioma y avisar si la página no está en el idioma del navegador.
-const alt = document.querySelector('.nav a[hreflang]');
+const alt = document.querySelector('.langsw a[hreflang]');
 if (alt) {
   alt.addEventListener('click', () => store.set('lang', alt.hreflang));
   const here = document.documentElement.lang, browserEs = /^es/i.test((navigator.languages || [])[0] || navigator.language || '');
@@ -124,7 +124,7 @@ document.querySelectorAll('form.inv').forEach((f) => {
 
 // Botón fijo en móvil: aparece al bajar y se esconde al llegar al formulario.
 const stick = document.querySelector('.stick'), inv = document.getElementById('invite');
-if (stick && /android/i.test(navigator.userAgent)) stick.href = 'https://play.google.com/store/apps/details?id=com.gethuzzy.app';
+if (stick && /android/i.test(navigator.userAgent)) stick.href = 'https://play.google.com/store/apps/details?id=com.gethuzzy.app&referrer=utm_source%3Dhuzzy.app%26utm_medium%3Dlanding';
 if (stick && inv) addEventListener('scroll', () => {
   const r = inv.getBoundingClientRect();
   stick.classList.toggle('on', scrollY > 500 && !(r.top < innerHeight && r.bottom > 0));

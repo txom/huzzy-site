@@ -247,3 +247,16 @@ button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-fam
 .tletter{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-height:1.55;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .tbox .gchips{margin:6px 0 10px}
 @media(max-width:560px){.tbars li{grid-template-columns:96px 1fr 40px}}
+
+/* Portada: problema, llamada intermedia y tarjetas de garantías */
+.problem{text-align:center}.problem .cards{margin:18px 0}
+.stat .big{font-size:clamp(48px,9vw,64px);font-weight:800;color:var(--pinkd);line-height:1}
+.stat p{margin:.5em 0 .6em;font-weight:700}.stat small{color:var(--soft);font-size:14px}
+.problem .close{max-width:640px;margin:10px auto 0}
+.midcta{text-align:center;margin:28px 0 6px}
+.cards.c2{grid-template-columns:repeat(2,1fr)}@media(max-width:560px){.cards.c2{grid-template-columns:1fr}}
+
+/* Selector de idioma en el pie: pequeño */
+.langsw{margin:10px 0 0;font-size:13px}
+.langsw a{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border:1px solid rgba(255,255,255,.55);border-radius:99px;text-decoration:none;font-weight:700;opacity:.9}
+.langsw a:hover{opacity:1;background:rgba(255,255,255,.14)}
