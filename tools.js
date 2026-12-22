@@ -43,7 +43,12 @@
   // Cada herramienta deja en `card` una función que describe su resultado; el botón [data-story] la pinta en una imagen 9:16.
   // Una web no puede publicar en esas apps: se abre el menú de compartir del móvil con la imagen, o se guarda.
   let card = null;
-  const storyBtn = '<button type="button" class="btn story" data-story>Share to Instagram or TikTok</button>';
+  const storyBtn = '<button type="button" class="btn story" data-story>Share on Instagram / TikTok</button>';
+  // En el móvil el resultado sale bajo la pantalla: se lleva a la vista. En los tests solo si el paso anterior quedó fuera.
+  const reveal = (el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const keepTop = () => { if (root.getBoundingClientRect().top < 70) root.scrollIntoView({ block: 'start' }); };
+  const progress = (i, n) => `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${i}"><i style="width:${(i / n) * 100}%"></i></div>`;
+  const steps = (a) => `<ol class="how3">${a.map((x) => `<li>${x}</li>`).join('')}</ol>`;
   const FONT = 'Nunito, system-ui, sans-serif', INK = '#2B2240', ROSE = '#D95D7A', SOFT = '#7C7390';
   const wrap = (x, text, max) => String(text).split('\n').flatMap((para) => {
     const out = []; let line = '';
@@ -158,7 +163,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       const inp = $('#d'), out = $('.tout');
       inp.max = iso(TODAY);
       const MILES = [100, 200, 300, 365, 500, 730, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7000, 10000];
-      const calc = () => {
+      const calc = (scroll) => {
         const s = parse(inp.value);
         if (!s) { out.innerHTML = '<p class="tmsg">Pick a date first.</p>'; card = null; return; }
         const days = Math.round((TODAY - s.t) / DAY);
@@ -170,28 +175,29 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         let mm = now.getFullYear() * 12 + now.getMonth(), mt = mdate(Math.floor(mm / 12), mm % 12, s.d);
         if (mt < TODAY) { mm++; mt = mdate(Math.floor(mm / 12), mm % 12, s.d); }
         const past = MILES.filter((n) => n <= days).slice(-1), next = MILES.filter((n) => n > days).slice(0, 4);
-        const row = (n) => `<tr><td>Day ${num(n)}</td><td>${fmt(s.t + n * DAY)}</td><td>${n <= days ? 'passed' : when(Math.round((s.t + n * DAY - TODAY) / DAY))}</td></tr>`;
+        const row = (n) => `<tr><td><b>Day ${num(n)}</b></td><td>${fmt(s.t + n * DAY)}<br><small>${n <= days ? 'passed' : when(Math.round((s.t + n * DAY - TODAY) / DAY))}</small></td></tr>`;
         const parts = [y && `${y} ${y === 1 ? 'year' : 'years'}`, m && `${m} ${m === 1 ? 'month' : 'months'}`, `${d} ${d === 1 ? 'day' : 'days'}`].filter(Boolean);
         card = () => ({ kicker: 'We have been together', big: num(days), title: days === 1 ? 'day' : 'days', lines: [parts.join(', '), `Since ${fmt(s.t)}`], cta: 'How long have you two been together?' });
         out.innerHTML = `<div class="tcard"><p class="tbig">${num(days)}</p><p class="tunit">${days === 1 ? 'day' : 'days'} together</p><p class="tsub">${parts.join(', ')}</p>
 <ul class="tstats"><li><b>${num(Math.floor(days / 7))}</b> weeks</li><li><b>${num(Math.floor(days / 30.4375))}</b> months</li><li><b>${num(days * 24)}</b> hours</li></ul>
 <p><b>Next anniversary:</b> year ${a.n}, ${fmt(a.t)} (${when(Math.round((a.t - TODAY) / DAY))})<br><b>Next monthiversary:</b> ${fmt(mt)} (${when(Math.round((mt - TODAY) / DAY))})</p>
-<table class="ttab"><thead><tr><th>Milestone</th><th>Date</th><th></th></tr></thead><tbody>${[...past, ...next].map(row).join('')}</tbody></table>
-<div class="gbtns"><button type="button" class="btn" data-link>Copy link</button>${storyBtn}</div></div>`;
+<div class="gbtns">${storyBtn}<button type="button" class="btn ghost" data-link>Copy link</button></div>
+<h3>Your next milestones</h3><table class="ttab"><tbody>${[...past, ...next].map(row).join('')}</tbody></table></div>`;
+        if (scroll) reveal(out);
       };
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.hasAttribute('data-go')) calc();
+        if (b.hasAttribute('data-go')) calc(true);
         else if (b.hasAttribute('data-link')) copy(`${location.origin}${location.pathname}?d=${inp.value}`, b);
       });
-      inp.addEventListener('change', calc);
+      inp.addEventListener('change', () => calc());
       const q = new URLSearchParams(location.search).get('d');
       if (parse(q)) { inp.value = q; calc(); }
     },
 
     // ---------- 2. Regalos por aniversario ----------
     gifts() {
-      root.innerHTML = '<div class="tbox"><div class="trow"><div><label class="tl" for="d">The day you got together or married</label><input id="d" type="date" class="tin"></div><div><label class="tl" for="y">Or the anniversary year</label><input id="y" type="number" class="tin" min="1" max="75" placeholder="e.g. 5"></div></div><button type="button" class="btn" data-go>Show the gifts</button></div><div class="tout" aria-live="polite"></div>';
+      root.innerHTML = '<div class="tbox"><label class="tl" for="y">Which anniversary? Type the number of years</label><div class="trow"><input id="y" type="number" inputmode="numeric" class="tin" min="1" max="75" placeholder="5"><button type="button" class="btn" data-go>Show the gift</button></div><details class="more"><summary>Not sure? Use your date</summary><label class="tl" for="d">The day you got together or married</label><input id="d" type="date" class="tin"></details></div><div class="tout" aria-live="polite"></div>';
       const out = $('.tout');
       const entry = (y) => D.gifts.find((g) => g.y === y);
       const giftCard = (y, lead) => {
@@ -203,17 +209,20 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         const near = D.gifts.find((x) => x.y > y);
         return `<div class="tcard"><p class="tsub">${lead}</p><p class="tbig">Year ${y}</p><p>There is no official gift for year ${y}.${near ? ` The next milestone is year ${near.y}: ${h(near.trad)} (traditional) or ${h(near.mod)} (modern). Borrow its theme, or try ${h(near.idea.split(',')[0].toLowerCase())}.` : ' Pick a gift that matches the story of your years together.'}</p><div class="gbtns">${storyBtn}</div></div>`;
       };
-      const go = () => {
-        const s = parse($('#d').value), yr = Math.round(+$('#y').value);
+      const go = (byDate) => {
+        const s = byDate && parse($('#d').value), yr = Math.round(+$('#y').value);
         if (s) {
           if (s.t > TODAY) { out.innerHTML = '<p class="tmsg">That date is in the future. Type the year you are celebrating instead.</p>'; return; }
           const a = nextAnn(s);
           if (a.n < 1) { out.innerHTML = '<p class="tmsg">Your first anniversary is a year after that date.</p>'; return; }
           out.innerHTML = giftCard(a.n, `Your next anniversary is ${fmt(a.t)} (${when(Math.round((a.t - TODAY) / DAY))}).`);
         } else if (yr >= 1 && yr <= 75) out.innerHTML = giftCard(yr, 'The gifts for this anniversary:');
-        else out.innerHTML = '<p class="tmsg">Pick a date or type a year from 1 to 75.</p>';
+        else out.innerHTML = '<p class="tmsg">Type a number from 1 to 75.</p>';
+        reveal(out);
       };
-      root.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go(); });
+      root.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go(false); });
+      root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'y') go(false); });
+      $('#d').addEventListener('change', () => go(true));
     },
 
     // ---------- 3. Generador de citas ----------
@@ -222,7 +231,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       const B = [['any', 'Any budget'], ['free', 'Free'], ['cheap', 'Up to $25'], ['splurge', 'Over $25']];
       let w = 'any', b = 'any', bag = [];
       const pool = () => D.dates.filter((x) => (w === 'any' || x.w === w) && (b === 'any' || (b === 'free' ? x.b === 0 : b === 'cheap' ? x.b <= 1 : x.b === 2)));
-      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><div class="gchips" data-b></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><div class="gbtns"><button type="button" class="btn" data-next>Another idea</button><button type="button" class="btn ghost" data-copy>Copy</button></div><div class="gbtns">' + storyBtn + '</div><p class="gcount"></p></div>';
+      root.innerHTML = '<div class="gen"><p class="gtag"></p><p class="gq" aria-live="polite"></p><div class="gbtns"><button type="button" class="btn" data-next>Another idea</button><button type="button" class="btn ghost" data-copy>Copy</button></div><p class="tl">Where?</p><div class="gchips" data-w></div><p class="tl">How much?</p><div class="gchips" data-b></div><div class="gbtns">' + storyBtn + '</div><p class="gcount"></p></div>';
       const tag = $('.gtag'), q = $('.gq'), cnt = $('.gcount');
       const draw = () => {
         $('[data-w]').innerHTML = chips(W, w, 'w'); $('[data-b]').innerHTML = chips(B, b, 'b');
@@ -248,7 +257,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
 
     // ---------- 4. Nombre de pareja ----------
     ship() {
-      root.innerHTML = '<div class="tbox"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><button type="button" class="btn" data-go>Blend the names</button></div><div class="tout" aria-live="polite"></div>';
+      root.innerHTML = '<div class="tbox"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><button type="button" class="btn" data-go>Get our couple name</button></div><div class="tout" aria-live="polite"></div>';
       const out = $('.tout');
       const V = /[aeiouyáéíóúüàèìòùâêîôûäëïöå]/i;
       const isV = (c) => V.test(c);
@@ -271,19 +280,24 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         }
         return res.sort((p, q) => q[1] - p[1]).map((r) => r[0]);
       };
+      let choose = () => {};
       const go = () => {
         const A = clean($('#a').value), B = clean($('#b').value);
         if (A.length < 2 || B.length < 2) { out.innerHTML = '<p class="tmsg">Type both names (at least two letters each).</p>'; return; }
         const ab = blends(A, B), ba = blends(B, A), mix = [];
         for (let i = 0; mix.length < 10 && (i < ab.length || i < ba.length); i++) for (const w of [ab[i], ba[i]]) if (w && !mix.includes(w) && mix.length < 10) mix.push(w);
         const na = cap(A), nb = cap(B);
-        card = (b) => ({ kicker: `${na} + ${nb}`, big: b.dataset.n || cap(mix[0]), title: 'is our couple name', cta: 'What is your couple name?' });
-        const extra = [`#${na}${nb}`, `${na} & ${nb}`, `${na} + ${nb}`, `Team ${na} and ${nb}`];
-        out.innerHTML = mix.length
-          ? `<div class="tcard"><div class="gbtns">${storyBtn}</div><p class="tsub">Best blends first</p><ul class="tnames">${mix.map((w) => `<li><span>${h(cap(w))}</span><button type="button" class="btn ghost" data-story data-n="${h(cap(w))}">Story</button><button type="button" class="btn ghost" data-c="${h(cap(w))}">Copy</button></li>`).join('')}</ul><p class="tsub">Other ways to say it</p><ul class="tnames">${extra.map((w) => `<li><span>${h(w)}</span><button type="button" class="btn ghost" data-c="${h(w)}">Copy</button></li>`).join('')}</ul></div>`
-          : `<div class="tcard"><p>These names are too short to blend well. Try a longer nickname, or use ${h(extra[1])}.</p></div>`;
+        const names = mix.map(cap).concat(mix.length ? `#${na}${nb}` : []);
+        let pick = names[0];
+        card = () => ({ kicker: `${na} + ${nb}`, big: pick, title: 'is our couple name', cta: 'What is your couple name?' });
+        const paint = () => {
+          out.innerHTML = `<div class="tcard shipres"><p class="tsub">Your couple name</p><p class="tname">${h(pick)}</p><div class="gbtns">${storyBtn}<button type="button" class="btn ghost" data-c="${h(pick)}">Copy</button></div><p class="tl">Like another one better? Tap it</p><div class="gchips">${names.map((w) => `<button type="button" class="gchip${w === pick ? ' on' : ''}" data-pick="${h(w)}">${h(w)}</button>`).join('')}</div></div>`;
+        };
+        choose = (w) => { pick = w; paint(); };
+        if (!names.length) { card = null; out.innerHTML = `<div class="tcard"><p>These names are too short to blend. Try a longer nickname, or use ${h(na)} & ${h(nb)}.</p></div>`; return; }
+        paint(); reveal(out);
       };
-      root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-go')) go(); else if (b.dataset.c) copy(b.dataset.c, b); });
+      root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-go')) go(); else if (b.dataset.pick) choose(b.dataset.pick); else if (b.dataset.c) copy(b.dataset.c, b); });
       root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) go(); });
     },
 
@@ -294,9 +308,8 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       const draw = (html) => { root.innerHTML = `<div class="qbox" aria-live="polite">${html}</div>`; };
       const ask = () => {
         const q = Q[i];
-        draw(`<p class="qstep">Question ${i + 1} of ${Q.length} · ${h(q.a)}</p><p class="qq">${h(q.q)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>${i ? '<p><button type="button" class="btn ghost" data-back>Back</button></p>' : ''}`);
+        draw(`${progress(i, Q.length)}<p class="qstep">Question ${i + 1} of ${Q.length}</p><p class="qq">${h(q.q)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>${i ? '<p><button type="button" class="btn ghost" data-back>Back</button></p>' : '<p class="tsub">Think about the last few months. Your answers stay on your phone.</p>'}`);
       };
-      const intro = () => draw(`<p class="qstep">Private and free</p><p>${Q.length} questions, about two minutes. Answer for how things have been lately. Your answers stay on this device.</p><button type="button" class="btn" data-start>Start the quiz</button>`);
       const result = () => {
         const pts = ans.map((k) => 2 - k); // la primera respuesta vale 2
         const areas = {};
@@ -315,38 +328,38 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       };
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.hasAttribute('data-start')) { i = 0; ask(); }
-        else if (b.hasAttribute('data-again')) { ans.length = 0; i = 0; intro(); }
+        if (b.hasAttribute('data-again')) { ans.length = 0; i = 0; ask(); keepTop(); }
         else if (b.hasAttribute('data-back')) { i--; ask(); }
-        else if (b.dataset.k !== undefined) { ans[i] = +b.dataset.k; if (++i < Q.length) ask(); else result(); }
+        else if (b.dataset.k !== undefined) { ans[i] = +b.dataset.k; if (++i < Q.length) ask(); else result(); keepTop(); }
       });
-      intro();
+      ask();
     },
 
     // ---------- 6. Cartas y mensajes ----------
     letters() {
       const T = [['anniversary', 'Anniversary'], ['apology', 'Apology'], ['missyou', 'I miss you'], ['iloveyou', 'I love you'], ['birthday', 'Birthday'], ['thanks', 'Thank you']];
-      const HINT = { anniversary: 'a memory, e.g. our trip to Lisbon', apology: 'what you did, e.g. forgetting our dinner', missyou: 'what you miss, e.g. our Sunday walks', iloveyou: 'what you love, e.g. the way you laugh', birthday: 'a memory or wish, e.g. our trip last summer', thanks: 'what they did, e.g. cooking dinner every night' };
-      let type = 'anniversary', len = 'any', last = '';
-      root.innerHTML = `<div class="tbox"><div class="gchips" data-t></div><div class="trow"><div><label class="tl" for="n">Their name</label><input id="n" class="tin" maxlength="30" autocomplete="off" placeholder="Sam"></div><div><label class="tl" for="m">Your name</label><input id="m" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div></div><label class="tl" for="dd">One detail (optional): <span data-hint></span></label><input id="dd" class="tin wide" maxlength="80" autocomplete="off"><div class="gchips" data-l></div><button type="button" class="btn" data-go>Write it</button></div><div class="tout" aria-live="polite"></div>`;
+      const HINT = { anniversary: 'our trip to Lisbon', apology: 'forgetting our dinner', missyou: 'our Sunday walks', iloveyou: 'the way you laugh', birthday: 'our trip last summer', thanks: 'cooking dinner every night' };
+      let type = 'anniversary', last = '';
+      root.innerHTML = `<div class="tbox"><p class="tl">What is it for?</p><div class="gchips" data-t></div><div class="trow"><div><label class="tl" for="n">Their name</label><input id="n" class="tin" maxlength="30" autocomplete="off" placeholder="Sam"></div><div><label class="tl" for="m">Your name</label><input id="m" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div></div><label class="tl" for="dd">Add a detail (optional)</label><input id="dd" class="tin wide" maxlength="80" autocomplete="off"><button type="button" class="btn" data-go>Write my message</button></div><div class="tout" aria-live="polite"></div>`;
       const out = $('.tout');
-      const draw = () => { $('[data-t]').innerHTML = chips(T, type, 't'); $('[data-l]').innerHTML = chips([['any', 'Short or long'], ['short', 'Short text'], ['long', 'Longer letter']], len, 'l'); $('[data-hint]').textContent = HINT[type]; };
+      const draw = () => { $('[data-t]').innerHTML = chips(T, type, 't'); $('#dd').placeholder = HINT[type]; };
       const fill = (tpl) => {
         const n = $('#n').value.trim() || 'love', me = $('#m').value.trim(), d = $('#dd').value.trim().replace(/[.!?\s]+$/, '');
         return tpl.replace(/([.!?"]) \{me\}$/, '$1 — {me}').replace(/\[\[([\s\S]*?)\]\]/g, (_, s) => (d ? s : '')).replaceAll('{n}', n).replaceAll('{me}', me).replaceAll('{d}', d)
           .replace(/ +\n/g, '\n').replace(/ {2,}/g, ' ').replace(/[,\s—]+$/, '').trim();
       };
       const go = () => {
-        const pool = D.letters[type].filter(([l]) => len === 'any' || l === len);
+        const pool = D.letters[type];
         let pick; do pick = fill(pool[Math.floor(Math.random() * pool.length)][1]); while (pool.length > 1 && pick === last);
         last = pick;
         card = () => ({ kicker: T.find((v) => v[0] === type)[1], body: $('#res').value.trim(), cta: 'Write your own message' });
         out.innerHTML = `<div class="tcard"><label class="tl" for="res">Edit it until it sounds like you</label><textarea id="res" class="tletter" rows="${Math.min(14, pick.split('\n').length + 3)}">${h(pick)}</textarea><div class="gbtns"><button type="button" class="btn" data-copy>Copy</button><button type="button" class="btn ghost" data-go>Another version</button>${storyBtn}</div></div>`;
+        const t = $('#res'); t.style.height = `${t.scrollHeight + 4}px`;
+        reveal(out);
       };
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.t) { type = b.dataset.t; draw(); }
-        else if (b.dataset.l) { len = b.dataset.l; draw(); }
         else if (b.hasAttribute('data-go')) go();
         else if (b.hasAttribute('data-copy')) copy($('#res').value, b);
       });
@@ -355,7 +368,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
 
     // ---------- 7. Calculadora del amor ----------
     love() {
-      root.innerHTML = '<div class="tbox"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="30" autocomplete="off" placeholder="Jamie"></div></div><div class="trow"><div><label class="tl" for="da">Your birthday (optional)</label><input id="da" type="date" class="tin"></div><div><label class="tl" for="db">Their birthday (optional)</label><input id="db" type="date" class="tin"></div></div><button type="button" class="btn" data-go>Calculate</button></div><div class="tout" aria-live="polite"></div>';
+      root.innerHTML = '<div class="tbox"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="30" autocomplete="off" placeholder="Jamie"></div></div><details class="more"><summary>Add birthdays for a zodiac match (optional)</summary><div class="trow"><div><label class="tl" for="da">Your birthday</label><input id="da" type="date" class="tin"></div><div><label class="tl" for="db">Their birthday</label><input id="db" type="date" class="tin"></div></div></details><button type="button" class="btn" data-go>Calculate our love score</button></div><div class="tout" aria-live="polite"></div>';
       const out = $('.tout');
       const SIGNS = [[1, 20, 'Aquarius', 'Air'], [2, 19, 'Pisces', 'Water'], [3, 21, 'Aries', 'Fire'], [4, 20, 'Taurus', 'Earth'], [5, 21, 'Gemini', 'Air'], [6, 21, 'Cancer', 'Water'], [7, 23, 'Leo', 'Fire'], [8, 23, 'Virgo', 'Earth'], [9, 23, 'Libra', 'Air'], [10, 23, 'Scorpio', 'Water'], [11, 22, 'Sagittarius', 'Fire'], [12, 22, 'Capricorn', 'Earth']];
       const sign = (v) => { const s = parse(v); if (!s) return null; const m = s.m + 1; let r = SIGNS[SIGNS.length - 1]; for (const x of SIGNS) if (m > x[0] || (m === x[0] && s.d >= x[1])) r = x; return { n: r[2], e: r[3] }; };
@@ -372,7 +385,8 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         const z = sa && sb ? `<h3>${sa.n} and ${sb.n}</h3><p>${EL[[sa.e, sb.e].sort().join('+')]}</p>` : '';
         const names = `${$('#a').value.trim()} + ${$('#b').value.trim()}`;
         card = () => ({ kicker: names, big: `${pct}%`, title: t, lines: sa && sb ? [`${sa.n} and ${sb.n}`] : [], cta: 'Test your names' });
-        out.innerHTML = `<div class="tcard"><p class="tsub">${h($('#a').value.trim())} + ${h($('#b').value.trim())}</p><p class="tbig">${pct}%</p><h3>${t}</h3><div class="tmeter"><i style="--w:${pct}%"></i></div><div class="gbtns">${storyBtn}</div>${z}<p class="tsub">Just for fun: this number comes from the letters in your names and means nothing about your relationship. Here are three questions that do tell you something. Try them tonight:</p><ul>${qs.map((x) => `<li>${h(x)}</li>`).join('')}</ul><p>More on the <a href="/couples-quiz">couples quiz</a> or the <a href="/couples-question-generator">question generator</a>.</p></div>`;
+        out.innerHTML = `<div class="tcard"><p class="tsub">${h($('#a').value.trim())} + ${h($('#b').value.trim())}</p><p class="tbig">${pct}%</p><h3>${t}</h3><div class="tmeter"><i style="--w:${pct}%"></i></div><div class="gbtns">${storyBtn}</div>${z}<p class="tsub">Just for fun: the score only uses the letters in your names. Want something real? Ask each other:</p><ul>${qs.map((x) => `<li>${h(x)}</li>`).join('')}</ul><p>More on the <a href="/couples-quiz">couples quiz</a> or the <a href="/couples-question-generator">question generator</a>.</p></div>`;
+        reveal(out);
       };
       root.addEventListener('click', (e) => { if (e.target.closest('[data-go]')) go(); });
       root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) go(); });
@@ -389,7 +403,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       let i = 0; const mine = [], guess = [];
       const step = (guessing) => {
         const q = Q[i], name = valid ? h(String(data.n || 'your partner').slice(0, 24)) : '';
-        draw(`<p class="qstep">${guessing ? 'Guess' : 'About you'} · question ${i + 1} of ${Q.length}</p><p class="qq">${h(guessing ? q.you.replace('{n}', String(data.n || 'your partner').slice(0, 24)) : q.me)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>`);
+        draw(`${progress(i, Q.length)}<p class="qstep">${guessing ? 'Guess' : 'About you'} · question ${i + 1} of ${Q.length}</p><p class="qq">${h(guessing ? q.you.replace('{n}', String(data.n || 'your partner').slice(0, 24)) : q.me)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>`);
         return name;
       };
       if (valid) {
@@ -397,11 +411,11 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         draw(`<p class="qstep">A quiz for you</p><p class="qq">${h(nm)} made a quiz about themselves. How well do you know them?</p><p>${Q.length} questions. Pick what you think ${h(nm)} answered.</p><button type="button" class="btn" data-start>Start the quiz</button>`);
         root.addEventListener('click', (e) => {
           const b = e.target.closest('button'); if (!b) return;
-          if (b.hasAttribute('data-start')) { i = 0; step(true); }
+          if (b.hasAttribute('data-start')) { i = 0; step(true); keepTop(); }
           else if (b.hasAttribute('data-mine')) location.href = location.pathname;
           else if (b.dataset.k !== undefined) {
             guess[i] = +b.dataset.k;
-            if (++i < Q.length) { step(true); return; }
+            if (++i < Q.length) { step(true); keepTop(); return; }
             const hit = Q.filter((_, n) => guess[n] === data.a[n]).length;
             const msg = hit >= 10 ? 'You know them really well.' : hit >= 7 ? 'You know them well, with a few surprises.' : hit >= 4 ? 'You know the basics. Time to ask more questions.' : 'Plenty to discover. That is the fun part.';
             const miss = Q.map((q, n) => (guess[n] === data.a[n] ? '' : `<div class="qdiff"><b>${h(q.you.replace('{n}', nm))}</b><br>You said: ${h(q.o[guess[n]])}<br>${h(nm)} said: ${h(q.o[data.a[n]])}</div>`)).join('');
@@ -411,13 +425,14 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         });
         return;
       }
-      draw(`<p class="qstep">Step 1</p><p class="qq">What is your first name?</p><p>Your partner will see it in the quiz.</p><div class="trow"><input id="nm" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"><button type="button" class="btn" data-start>Start</button></div>`);
+      draw(`${steps([`Answer ${Q.length} questions about you`, 'Send your partner the link', 'They guess and you see their score'])}<label class="tl" for="nm">Your first name</label><div class="trow"><input id="nm" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"><button type="button" class="btn" data-start>Start my quiz</button></div>`);
       let name = '';
       root.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.hasAttribute('data-start') && $('#nm')) { name = $('#nm').value.trim().replace(/[<>&"]/g, ''); i = 0; step(false); }
         else if (b.dataset.k !== undefined) {
           mine[i] = +b.dataset.k;
+          keepTop();
           if (++i < Q.length) { step(false); return; }
           const link = `${location.origin}${location.pathname}#q=${enc({ n: name || 'Your partner', a: mine })}`;
           draw(`<p class="qstep">Done</p><p class="qq">Send this link to your partner</p><textarea class="tletter" rows="3" readonly aria-label="Quiz link">${h(link)}</textarea><div class="gbtns"><button type="button" class="btn" data-copy>Copy link</button>${navigator.share ? '<button type="button" class="btn ghost" data-share>Share</button>' : ''}</div><div class="gbtns">${storyBtn}</div><p>They guess your answers and see their score. Your answers are in the link, so anyone who has it can find them out.</p>`);
@@ -441,23 +456,32 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         onClick((b) => { if (b.hasAttribute('data-own')) location.href = location.pathname; });
         return;
       }
-      let t = type(inv && inv.t);
+      let t = type(inv && inv.t), mode = 'apply';
       const to = str(inv && inv.n, 40);
-      root.innerHTML = `<div class="gchips noprint" data-t></div><div class="tbox sheet"><h2 data-title></h2>${to ? `<p class="tsub">${h(to)} is waiting for your application.</p>` : ''}<div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="40" autocomplete="off" value="${h(to)}"></div>${F.map((f, i) => `<div><label class="tl" for="f${i}">${h(f.k)}</label>${f.o ? `<select id="f${i}" class="tin"><option value=""></option>${f.o.map((o) => `<option>${h(o)}</option>`).join('')}</select>` : `<input id="f${i}" class="tin" maxlength="200" autocomplete="off" placeholder="${h(f.p)}">`}</div>`).join('')}<p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div>
-<div class="gbtns noprint"><button type="button" class="btn" data-send>Copy my application</button><button type="button" class="btn ghost" onclick="print()">Print</button></div><p class="tmsg noprint" aria-live="polite" data-msg></p>
-<div class="tbox noprint"><p class="qq">Want someone to apply to you?</p><p>Send them a blank one. They fill it in and send it back.</p><div class="trow"><div><label class="tl" for="me">Your name</label><input id="me" class="tin" maxlength="40" autocomplete="off"></div><button type="button" class="btn" data-blank>Copy blank application link</button></div><p>Or post on your story that applications are open:</p><div class="gbtns">${storyBtn}</div></div>`;
+      const fields = F.map((f, i) => `<div><label class="tl" for="f${i}">${h(f.k)}</label>${f.o ? `<select id="f${i}" class="tin"><option value=""></option>${f.o.map((o) => `<option>${h(o)}</option>`).join('')}</select>` : `<input id="f${i}" class="tin" maxlength="200" autocomplete="off" placeholder="${h(f.p)}">`}</div>`).join('');
+      root.innerHTML = `${inv ? '' : '<div class="seg noprint" role="group" aria-label="What do you want to do?"><button type="button" data-mode="apply">Fill in an application</button><button type="button" data-mode="hire">Get applications</button></div>'}<div class="gchips noprint" data-t></div>
+<div data-panel="apply"><div class="tbox sheet"><h2 data-title></h2><p class="tsub noprint">${to ? `${h(to)} is waiting for your application.` : 'Answer what you like, then send it.'}</p><div><label class="tl" for="to">Who are you applying to?</label><input id="to" class="tin" maxlength="40" autocomplete="off" value="${h(to)}"></div>${fields}<p class="sign">Decision: &nbsp; ☐ Hired &nbsp; ☐ Second interview &nbsp; ☐ Keep on file</p></div>
+<div class="gbtns noprint"><button type="button" class="btn" data-send>Send my application</button><button type="button" class="btn ghost" onclick="print()">Print</button></div><p class="tmsg noprint" aria-live="polite" data-msg></p></div>
+<div data-panel="hire" class="tbox noprint" hidden>${steps(['Type your name', 'Send them the link', 'They fill it in and send it back'])}<label class="tl" for="me">Your name</label><input id="me" class="tin wide" maxlength="40" autocomplete="off" placeholder="Alex"><div class="gbtns"><button type="button" class="btn" data-blank>Copy the link to send</button></div><p class="tsub">Or tell everyone on your story that applications are open:</p><div class="gbtns">${storyBtn}</div></div>`;
       card = () => {
         const me = $('#me').value.trim();
         return { kicker: 'Now hiring', big: '💌', title: `${t} applications are open`, lines: [me ? `Apply to ${me}` : 'Send me yours', `${F.length} questions. Serious candidates only.`], cta: 'Apply here', link: linkFor('f', { t, n: me }) };
       };
       const msg = (m) => { $('[data-msg]').textContent = m; };
-      const draw = () => { $('[data-t]').innerHTML = chips(TYPES, t, 't'); $('[data-title]').textContent = `${t} application`; };
+      const draw = () => {
+        $('[data-t]').innerHTML = chips(TYPES, t, 't'); $('[data-title]').textContent = `${t} application`;
+        root.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
+        root.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== mode; });
+      };
       onClick((b) => {
-        if (b.dataset.t) { t = b.dataset.t; draw(); }
+        if (b.dataset.mode) { mode = b.dataset.mode; draw(); }
+        else if (b.dataset.t) { t = b.dataset.t; draw(); }
         else if (b.hasAttribute('data-send')) {
           const a = F.map((_, i) => $(`#f${i}`).value.trim());
           if (!a.some(Boolean)) { msg('Fill in at least one answer first.'); return; }
-          copy(linkFor('r', { t, to: $('#to').value.trim(), a }), b); msg('Link copied. Paste it in a chat.');
+          const url = linkFor('r', { t, to: $('#to').value.trim(), a });
+          if (navigator.share) navigator.share({ title: `${t} application`, text: 'My application is in. Would you hire me?', url }).catch(() => {});
+          else { copy(url, b); msg('Link copied. Paste it in a chat.'); }
         } else if (b.hasAttribute('data-blank')) copy(linkFor('f', { t, n: $('#me').value.trim() }), b);
       });
       draw();
@@ -466,7 +490,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
     // ---------- 10. Cupones de amor ----------
     coupons() {
       root.dataset.print = '1';
-      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="from">From</label><input id="from" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><p>Tap a coupon to rewrite it.</p></div><ul class="coupons"></ul><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print coupons</button><button type="button" class="btn ghost" data-add>Add a coupon</button>' + storyBtn + '</div>';
+      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="from">From</label><input id="from" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="to">To</label><input id="to" class="tin" maxlength="24" autocomplete="off" placeholder="Jamie"></div></div><p class="tsub">Tap any coupon to change the words. × removes it.</p><div class="gbtns"><button type="button" class="btn" onclick="print()">Print or save as PDF</button>' + storyBtn + '</div></div><ul class="coupons"></ul><div class="gbtns noprint"><button type="button" class="btn ghost" data-add>+ Add your own coupon</button><button type="button" class="btn" onclick="print()">Print or save as PDF</button></div>';
       const ul = $('.coupons');
       const who = () => [['From', $('#from').value.trim()], ['To', $('#to').value.trim()]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
       const add = (text) => {
@@ -489,33 +513,34 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       const CATS = [['all', 'All'], ...D.shoe.map((g, i) => [String(i), g.h.replace(/ (shoe game )?questions$/i, '').replace('Future and wedding', 'Wedding')])];
       let cat = 'all', n = 20, list = [];
       root.dataset.print = '1';
-      root.innerHTML = '<div class="tbox noprint"><div class="gchips" data-c></div><div class="gchips" data-n></div><button type="button" class="btn" data-make>Make my list</button></div><div class="tout" aria-live="polite"></div>';
+      root.innerHTML = '<div class="tbox noprint"><p class="tl">What kind of questions?</p><div class="gchips" data-c></div><p class="tl">How many?</p><div class="gchips" data-n></div></div><div class="tout" aria-live="polite"></div>';
       const out = $('.tout');
-      const draw = () => { $('[data-c]').innerHTML = chips(CATS, cat, 'c'); $('[data-n]').innerHTML = chips([['15', '15 questions'], ['20', '20 questions'], ['25', '25 questions']], String(n), 'n'); };
+      const draw = () => { $('[data-c]').innerHTML = chips(CATS, cat, 'c'); $('[data-n]').innerHTML = chips([['15', '15'], ['20', '20'], ['25', '25']], String(n), 'n'); };
       const show = () => {
-        out.innerHTML = list.length ? `<div class="tcard sheet"><h2>Shoe game questions</h2><ol class="pick">${list.map((q, i) => `<li>${h(q)} <button type="button" class="cpx noprint" data-x="${i}" aria-label="Remove question">×</button></li>`).join('')}</ol></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print the list</button><button type="button" class="btn ghost" data-copy>Copy</button><button type="button" class="btn ghost" data-make>Shuffle again</button>${storyBtn}</div>` : '';
+        out.innerHTML = list.length ? `<div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print the list</button><button type="button" class="btn ghost" data-copy>Copy</button><button type="button" class="btn ghost" data-make>Shuffle</button></div><div class="tcard sheet"><h2>Shoe game questions</h2><ol class="pick">${list.map((q, i) => `<li><span>${h(q)}</span><button type="button" class="cpx noprint" data-x="${i}" aria-label="Remove question">×</button></li>`).join('')}</ol></div><div class="gbtns noprint">${storyBtn}</div>` : '';
         card = () => ({ kicker: 'Wedding shoe game', title: 'Who is it going to be?', lines: list.slice(0, 6), boxes: true, cta: 'Get your question list' });
       };
+      const make = () => { list = shuffle(cat === 'all' ? D.shoe.flatMap((g) => g.items) : D.shoe[+cat].items).slice(0, n); show(); };
       onClick((b) => {
-        if (b.dataset.c) { cat = b.dataset.c; draw(); }
-        else if (b.dataset.n) { n = +b.dataset.n; draw(); }
-        else if (b.hasAttribute('data-make')) { list = shuffle(cat === 'all' ? D.shoe.flatMap((g) => g.items) : D.shoe[+cat].items).slice(0, n); show(); }
+        if (b.dataset.c) { cat = b.dataset.c; draw(); make(); }
+        else if (b.dataset.n) { n = +b.dataset.n; draw(); make(); }
+        else if (b.hasAttribute('data-make')) make();
         else if (b.dataset.x !== undefined) { list.splice(+b.dataset.x, 1); show(); }
         else if (b.hasAttribute('data-copy')) copy(list.map((q, i) => `${i + 1}. ${q}`).join('\n'), b);
       });
-      draw();
+      draw(); make();
     },
 
     // ---------- 12. Juegos ----------
     games() {
       const W = [['text', 'Over text'], ['phone', 'On the phone'], ['person', 'Together'], ['distance', 'Long distance']];
       let w = 'text', bag = [], cur;
-      root.innerHTML = '<div class="gen"><div class="gchips" data-w></div><p class="gtag"></p><p class="gq" aria-live="polite"></p><p class="ghow"></p><div class="gbtns"><button type="button" class="btn" data-next>Another game</button><button type="button" class="btn ghost" data-copy>Copy the first move</button></div><div class="gbtns">' + storyBtn + '</div></div>';
+      root.innerHTML = '<div class="gen"><p class="tl">How are you playing?</p><div class="gchips" data-w></div><p class="gq" aria-live="polite"></p><p class="ghow"></p><p class="tl">Send this to start</p><p class="gsay"></p><div class="gbtns"><button type="button" class="btn" data-copy>Copy message</button><button type="button" class="btn ghost" data-next>Another game</button></div><div class="gbtns">' + storyBtn + '</div></div>';
       const next = () => {
         if (!bag.length) bag = shuffle(D.games.filter((g) => g.w.includes(w)));
         cur = bag.pop();
         card = () => ({ kicker: 'Wanna play?', title: cur.n, body: cur.first, lines: [cur.how], cta: 'Reply with your answer' });
-        $('.gtag').textContent = cur.n; $('.gq').textContent = cur.first; $('.ghow').textContent = cur.how;
+        $('.gq').textContent = cur.n; $('.ghow').textContent = cur.how; $('.gsay').textContent = cur.first;
       };
       const draw = () => { $('[data-w]').innerHTML = chips(W, w, 'w'); bag = []; next(); };
       onClick((b) => {
@@ -530,7 +555,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
     contract() {
       let tone = 'sweet';
       root.dataset.print = '1';
-      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="30" autocomplete="off" placeholder="Jamie"></div></div><div class="gchips" data-t></div><div class="checks"></div><label class="tl" for="own">Your own clauses, one per line</label><textarea id="own" class="tletter" rows="3"></textarea><div class="gbtns"><button type="button" class="btn" data-go>Make the contract</button></div></div><div class="tout" aria-live="polite"></div>';
+      root.innerHTML = '<div class="tbox noprint"><div class="trow"><div><label class="tl" for="a">Your name</label><input id="a" class="tin" maxlength="30" autocomplete="off" placeholder="Alex"></div><div><label class="tl" for="b">Their name</label><input id="b" class="tin" maxlength="30" autocomplete="off" placeholder="Jamie"></div></div><p class="tl">Tone</p><div class="gchips" data-t></div><button type="button" class="btn" data-go>Make our contract</button><details class="more"><summary>Choose or add rules (optional)</summary><div class="checks"></div><label class="tl" for="own">Your own rules, one per line</label><textarea id="own" class="tletter" rows="3"></textarea><button type="button" class="btn" data-go>Make our contract</button></details></div><div class="tout" aria-live="polite"></div>';
       const out = $('.tout');
       let text = '';
       const draw = () => {
@@ -549,7 +574,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
           text = `Relationship agreement\n\n${intro}\n\n${cl.map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\n${end}`;
           out.innerHTML = `<div class="tcard sheet"><h2>Relationship agreement</h2><p>${h(intro)}</p><ol>${cl.map((c) => `<li>${h(c)}</li>`).join('')}</ol><p>${end}</p><div class="signs"><p><span></span>${h(a)}</p><p><span></span>${h(z)}</p></div></div><div class="gbtns noprint"><button type="button" class="btn" onclick="print()">Print and sign</button><button type="button" class="btn ghost" data-copy>Copy text</button>${storyBtn}</div>`;
           card = () => ({ kicker: 'Relationship agreement', title: `${a} + ${z}`, lines: cl.slice(0, 6).map((c, i) => `${i + 1}. ${c}`).concat(cl.length > 6 ? [`and ${cl.length - 6} more`] : []), cta: 'Write yours' });
-          out.scrollIntoView({ behavior: 'smooth' });
+          reveal(out);
         } else if (b.hasAttribute('data-copy')) copy(text, b);
       });
       draw();
@@ -566,9 +591,9 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       let i = 0, name = '', other = first, link = '';
       const ask = () => {
         const q = Q[i];
-        draw(`<p class="qstep">${h(name)} · question ${i + 1} of ${Q.length} · ${h(q.a)}</p><p class="qq">${h(q.q)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>${i ? '<p><button type="button" class="btn ghost" data-back>Back</button></p>' : ''}`);
+        draw(`${progress(i, Q.length)}<p class="qstep">${h(name)} · question ${i + 1} of ${Q.length}</p><p class="qq">${h(q.q)}</p><div class="qopts">${q.o.map((o, k) => `<button type="button" class="qopt" data-k="${k}">${h(o)}</button>`).join('')}</div>${i ? '<p><button type="button" class="btn ghost" data-back>Back</button></p>' : ''}`);
       };
-      const intro = () => draw(`<p class="qstep">${other ? `${h(other.n)} has answered. Your turn.` : 'For two, private and free'}</p><p class="qq">What is your first name?</p><p>${other ? `Answer about yourself. You will see ${h(other.n)}'s answers at the end.` : 'Answer about yourself. Your partner answers the same questions after you.'}</p><div class="trow"><input id="nm" class="tin" maxlength="24" autocomplete="off" aria-label="Your first name"><button type="button" class="btn" data-start>Start</button></div>`);
+      const intro = () => draw(`${other ? `<p class="qq">${h(other.n)} has answered. Your turn.</p><p>Answer about yourself. At the end you see where you match.</p>` : steps([`You answer ${Q.length} questions about yourself`, 'Your partner answers the same ones', 'You see where you match'])}<label class="tl" for="nm">Your first name</label><div class="trow"><input id="nm" class="tin" maxlength="24" autocomplete="off" placeholder="Alex"><button type="button" class="btn" data-start>Start the test</button></div>`);
       const result = () => {
         const areas = {};
         Q.forEach((q, n) => { const v = (areas[q.a] = areas[q.a] || { s: 0, m: 0 }); v.m++; if (mine[n] === other.a[n]) v.s++; });
@@ -585,12 +610,12 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
         draw(`<p class="qstep">Your part is done</p><p class="qq">Now it is your partner's turn</p><textarea class="tletter" rows="3" readonly aria-label="Link for your partner">${h(link)}</textarea><div class="gbtns"><button type="button" class="btn" data-res>Copy link</button><button type="button" class="btn ghost" data-pass>Answer on this phone</button></div><p>The link contains your answers, so send it only to your partner.</p>`);
       };
       onClick((b) => {
-        if (b.hasAttribute('data-start')) { name = $('#nm').value.trim() || (other ? 'You' : 'Partner one'); i = 0; ask(); }
+        if (b.hasAttribute('data-start')) { name = $('#nm').value.trim() || (other ? 'You' : 'Partner one'); i = 0; ask(); keepTop(); }
         else if (b.hasAttribute('data-back')) { i--; ask(); }
         else if (b.hasAttribute('data-pass')) { other = { n: name, a: [...mine] }; mine.length = 0; intro(); }
         else if (b.hasAttribute('data-new')) { location.href = location.pathname; }
         else if (b.hasAttribute('data-res')) copy(link, b);
-        else if (b.dataset.k !== undefined) { mine[i] = +b.dataset.k; if (++i < Q.length) ask(); else done(); }
+        else if (b.dataset.k !== undefined) { mine[i] = +b.dataset.k; if (++i < Q.length) ask(); else done(); keepTop(); }
       });
       intro();
     },
@@ -603,7 +628,7 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       $('[data-j]').innerHTML = hs.map((x, i) => { x.id = `p${i}`; return `<a class="gchip" href="#p${i}">${h(x.textContent.replace(/ paragraphs( for (him|boyfriend))?/i, ''))}</a>`; }).join('');
       document.querySelectorAll('.article > ol > li').forEach((li) => {
         const text = li.textContent;
-        li.insertAdjacentHTML('beforeend', ' <button type="button" class="btn ghost copyp">Copy</button> <button type="button" class="btn ghost copyp" data-story>Story</button>');
+        li.insertAdjacentHTML('beforeend', ' <button type="button" class="btn ghost copyp">Copy</button> <button type="button" class="btn ghost copyp" data-story>Share</button>');
         li.querySelector('.copyp').addEventListener('click', (e) => copy(text, e.currentTarget));
       });
     },
