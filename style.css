@@ -212,7 +212,7 @@ button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-fam
 .hcopy>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}.hcopy>.lead{animation-delay:.1s}.hcopy>.perks{animation-delay:.2s}.hcopy>.acts{animation-delay:.3s}
 .hvis>.phone{animation:rise .7s .3s both}
 @media(min-width:900px){
-  .hero.split{grid-template-columns:1.15fr .85fr;gap:26px 36px;text-align:left;padding-top:44px}
+  .hero.split{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:26px 36px;text-align:left;padding-top:44px}
   .hero.split .perks,.hero.split .acts{justify-content:flex-start}
   .hero.split .micro{text-align:left}
   .hero.split .hvis .phone{margin-top:0}
@@ -260,6 +260,21 @@ button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-fam
 .langsw{margin:10px 0 0;font-size:13px}
 .langsw a{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border:1px solid rgba(255,255,255,.55);border-radius:99px;text-decoration:none;font-weight:700;opacity:.9}
 .langsw a:hover{opacity:1;background:rgba(255,255,255,.14)}
+
+/* Garantías de la cabecera: una línea con ticks, sin cápsulas */
+.perks{gap:4px 18px;margin:14px 0 18px}
+.perks li{background:none;border:0;border-radius:0;padding:0;font-size:16px;font-weight:700}
+.perks li::before{content:"✓ ";color:var(--pinkd);font-weight:800}
+
+/* Ajustes de revisión */
+@media(min-width:900px){.strip{flex-wrap:nowrap;justify-content:center;overflow:visible;margin:0}.strip img{flex:1 1 0;min-width:0;max-width:236px;height:auto}.strip img:nth-child(n+5){display:none}}
+.grass h2{margin:1.7em 0 .35em}
+.grass .lead2{margin:.2em auto .8em;max-width:640px}
+.problem,.shots,.price{margin-top:8px}
+.midcta{margin:30px 0 4px}
+.lock{padding:0 18px;text-align:center;line-height:1.25}
+@media(max-width:700px){.hl{white-space:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}}
+@media(max-width:899px){.hero.split{grid-template-columns:minmax(0,1fr)}}
 .tool .sheet h2{margin:.2em 0 .4em}
 .tool select.tin{-webkit-appearance:auto;appearance:auto}
 .sheet dt{font-weight:800;color:var(--soft);font-size:16px;margin-top:10px}.sheet dd{margin:0;border-bottom:1px solid var(--line);padding:2px 0 4px}

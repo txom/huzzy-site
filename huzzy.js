@@ -93,7 +93,7 @@ if (!reduced && 'IntersectionObserver' in window) {
     const el = e.target; io.unobserve(el); el.classList.add('in');
     el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; el.style.transitionProperty = 'transform,box-shadow,background'; el.style.transitionDuration = '.2s'; }, { once: true });
   }), { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-  document.querySelectorAll('.grass>.wrap>h2,.grass>.wrap>.lead2,.grass .card,.grass .steps li,.grass .rel li,.grass .stats li,.grass .demo,.grass details,.trust>h2,.trust>.lead2,.trust .titem,.trust>.tfoot').forEach((el) => {
+  document.querySelectorAll('.grass .card,.grass .steps li,.grass .plan,.grass details,.trust .titem').forEach((el) => {
     el.classList.add('rv');
     el.style.transitionDelay = Math.min([...el.parentElement.children].indexOf(el), 5) * 80 + 'ms';
     io.observe(el);
@@ -122,13 +122,15 @@ document.querySelectorAll('form.inv').forEach((f) => {
   });
 });
 
-// Botón fijo en móvil: aparece al bajar y se esconde al llegar al formulario.
-const stick = document.querySelector('.stick'), inv = document.getElementById('invite');
+// Botón fijo en móvil: sale al pasar el botón de la cabecera y se esconde al llegar a la llamada final o al formulario.
+const stick = document.querySelector('.stick'), heroCta = document.querySelector('.hero .stores');
 if (stick && /android/i.test(navigator.userAgent)) stick.href = 'https://play.google.com/store/apps/details?id=com.gethuzzy.app&referrer=utm_source%3Dhuzzy.app%26utm_medium%3Dlanding';
-if (stick && inv) addEventListener('scroll', () => {
-  const r = inv.getBoundingClientRect();
-  stick.classList.toggle('on', scrollY > 500 && !(r.top < innerHeight && r.bottom > 0));
-}, { passive: true });
+if (stick && heroCta) {
+  const fin = document.querySelector('.final');
+  addEventListener('scroll', () => {
+    stick.classList.toggle('on', heroCta.getBoundingClientRect().bottom < 0 && (!fin || fin.getBoundingClientRect().top > innerHeight));
+  }, { passive: true });
+}
 
 // Demo de la cabecera: se sella y se revela sola en bucle, hasta que alguien la toca.
 document.querySelectorAll('.phone[data-auto]').forEach((p) => {
