@@ -448,7 +448,7 @@ html,body{overflow-x:clip}
 .problem .close{font-size:clamp(22px,3.2vw,30px);font-weight:800;color:var(--pinkd);margin:22px auto 34px}
 
 /* Vídeo sin sonido de la portada */
-.story{position:relative;margin:26px auto 10px;max-width:480px}
+figure.story{position:relative;margin:26px auto 10px;max-width:480px}
 .story video{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:26px;box-shadow:0 0 0 1px var(--edge),var(--cardsh);cursor:pointer}
 .story button{position:absolute;right:14px;bottom:14px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(43,34,64,.72);cursor:pointer}
 .story button:before{content:'';position:absolute;left:17px;top:14px;border:solid transparent;border-width:8px 0 8px 13px;border-left-color:#fff}
