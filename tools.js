@@ -508,6 +508,19 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       });
     },
 
+    // ---------- Cartas "open when" (el HTML ya viene con las cartas) ----------
+    openwhen() {
+      root.dataset.print = '1';
+      const boxes = () => [...root.querySelectorAll('.owl input')];
+      root.addEventListener('input', (e) => { if (e.target.id === 'from') root.querySelectorAll('.ows').forEach((s) => { const v = e.target.value.trim(); s.textContent = v ? `Love, ${v}` : ''; }); });
+      root.addEventListener('change', () => { $('[data-all]').textContent = boxes().some((c) => c.checked) ? 'Untick all' : 'Tick all'; });
+      onClick((b) => {
+        if (b.hasAttribute('data-copy')) { const li = b.closest('li'); copy(['h3', '.owt', '.ows'].map((s) => li.querySelector(s).textContent).filter(Boolean).join('\n\n'), b); }
+        else if (b.hasAttribute('data-all')) { const on = !boxes().some((c) => c.checked); boxes().forEach((c) => { c.checked = on; }); b.textContent = on ? 'Untick all' : 'Tick all'; }
+        else if (b.dataset.mode) { root.dataset.mode = b.dataset.mode; print(); }
+      });
+    },
+
     // ---------- 11. Juego del zapato ----------
     shoe() {
       const CATS = [['all', 'All'], ...D.shoe.map((g, i) => [String(i), g.h.replace(/ (shoe game )?questions$/i, '').replace('Future and wedding', 'Wedding')])];

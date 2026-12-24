@@ -454,3 +454,15 @@ html,body{overflow-x:clip}
 .story button{position:absolute;right:14px;bottom:14px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(43,34,64,.72);cursor:pointer}
 .story button:before{content:'';position:absolute;left:17px;top:14px;border:solid transparent;border-width:8px 0 8px 13px;border-left-color:#fff}
 .story.on button:before{left:13px;top:14px;box-sizing:border-box;width:18px;height:16px;border:solid #fff;border-width:0 6px}
+/* Cartas "open when" */
+.owl{list-style:none;padding:0;display:grid;gap:14px;margin:14px 0 26px}
+.owl li{background:#fff;border:2px dashed var(--pink);border-radius:18px;padding:16px 18px}
+.owl label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft);font-weight:800}.owl input{width:18px;height:18px;accent-color:var(--pinkd)}
+.owl h3{margin:.3em 0}.owt:focus{outline:2px solid var(--pink);border-radius:8px}
+.ows{font-weight:800;margin:8px 0 0}.ows:empty{display:none}.owput{color:var(--soft);font-size:15px;margin:8px 0}
+@media print{
+  .tool[data-tool="openwhen"]>h2{display:none}
+  .owl{display:block;margin:0}.owl li{border-color:#888;border-radius:0;break-inside:avoid;margin:0 0 .5cm}.owl li:has(input:not(:checked)),.owl:not(:has(input:checked)){display:none}
+  .tool[data-mode="labels"] .owl{display:grid;grid-template-columns:1fr 1fr;gap:0}.tool[data-mode="labels"] .owl li{height:4.5cm;margin:0;display:flex;align-items:center;justify-content:center;text-align:center}
+  .tool[data-mode="labels"] .owl li:has(input:not(:checked)){display:none}.tool[data-mode="labels"] :is(.owt,.ows){display:none}
+}
