@@ -572,9 +572,10 @@ ${inApp ? '<p><b>Press and hold the image to save it</b>, or take a screenshot.<
       const out = $('.tout');
       let text = '';
       const draw = () => {
-        $('[data-t]').innerHTML = chips([['sweet', 'Sweet'], ['funny', 'Funny'], ['both', 'Both']], tone, 't');
+        $('[data-t]').innerHTML = chips([['sweet', 'Sweet'], ['funny', 'Funny'], ['both', 'Sweet + funny'], ['home', 'Living together'], ['distance', 'Long distance']], tone, 't');
         const list = tone === 'both' ? [...D.clauses.sweet, ...D.clauses.funny] : D.clauses[tone];
-        $('.checks').innerHTML = list.map((c) => `<label><input type="checkbox" checked value="${h(c)}"><span>${h(c)}</span></label>`).join('');
+        const extra = [...D.clauses.sweet.slice(10), ...D.clauses.funny.slice(10)]; // opcionales: sin marcar, para que quepa en una hoja
+        $('.checks').innerHTML = list.map((c) => `<label><input type="checkbox" ${extra.includes(c) ? '' : 'checked'} value="${h(c)}"><span>${h(c)}</span></label>`).join('');
       };
       onClick((b) => {
         if (b.dataset.t) { tone = b.dataset.t; draw(); }
