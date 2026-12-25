@@ -186,6 +186,7 @@ button.btn{border:0;border-bottom:4px solid var(--pinkd);cursor:pointer;font-fam
   body{background:#fff;font-size:12pt}.wrap{max-width:none;padding:0}
   .cards52{grid-template-columns:1fr 1fr;gap:0}.cards52 li{border-radius:0;border:1px dashed #888;height:5.5cm;padding:.5cm;font-size:13pt;justify-content:center;text-align:center;align-items:center}
   .article h1{font-size:18pt;margin:0 0 .3cm}
+  .article:has(>.cards52)>:not(h1,.cards52){display:none!important}
 }
 /* Hero de la portada: dos columnas en escritorio. Titular grande con la categoría dentro, ventajas en píldoras y la demo al lado. */
 
